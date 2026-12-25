@@ -2920,8 +2920,8 @@ function dogVertices(detail=false,stance=pose){
  let seed=97,k=0;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const white=[1,.985,.958],cream=[.955,.91,.85],tan=[.77,.63,.55],brown=[.48,.346,.29];
- const lip=[.39,.22,.22],dark=[.136,.083,.11],rose=[.62,.37,.35];
- const mesh=dogVertices.buffer??=new Float32Array(4800000);
+ const lip=[.39,.22,.22],dark=[.136,.083,.11];
+ const mesh=dogVertices.buffer??=new Float32Array(5200000);
  function vertex(x,y,h,nx,ny,nz,col,tone){
   mesh[k++]=x;mesh[k++]=y;mesh[k++]=h;
   mesh[k++]=nx;mesh[k++]=ny;mesh[k++]=nz;
@@ -2931,7 +2931,11 @@ function dogVertices(detail=false,stance=pose){
  function saddle(x,y,h){
   const t=8*y+Math.sin(12*h+4*x)+.5*Math.sin(22*y-11*x);
   const wave=Math.sin(t)+.73*Math.sin(13*x-9*h)+.38*Math.sin(23*h+t)+.19*Math.cos(34*y);
-  return wave>1.59?brown:wave>.52?tan:wave>-.65?[.87,.80,.75]:white;
+  // White breaks behind the shoulder blades and across the rump.
+  const along=(y-hip)/(chest-hip),ridge=along+.074*Math.sin(7*x+3*h)+.028*wave;
+  if(Math.abs(ridge-.65)<.07||Math.abs(ridge-.055)<.044&&Math.abs(x)<.28)return white;
+  if(x<-.23&&along<.22&&h<H-.1)return wave>.08?brown:tan;
+  return wave>1.76?brown:wave>.33?tan:wave>-1.37?[.876,.801,.76]:white;
  }
  function oval(x,y,h,w,d,r,col,angle=0,locks=0,length=0,taper=0){
   const c=Math.cos(angle),s=Math.sin(angle),N=detail?24:12,L=N/2;
@@ -2948,11 +2952,12 @@ function dogVertices(detail=false,stance=pose){
    const shade=.91+rand()*.115,drift=(rand()-.5)*.34;
    const a=rand()*tau,dx=width*Math.cos(a),dy=width*Math.sin(a);
    const dz=width*(rand()-.5);
-   const X=size*(nx*.55+drift),Y=size*(ny*.47-.36),Z=size*(nz*.55-.67+drift);
+   const curl=Math.sin(13*u+8*v+9*q);
+   const X=size*(nx*.49+drift*.56+.15*curl),Y=size*(ny*.47-.36+.13*curl),Z=size*(nz*.55-.67+drift);
    const root=sign=>vertex(u+sign*dx,v+sign*dy,q+sign*dz,nx,ny,nz,dye,shade);
    if(detail){
     // The strand lifts off the undercoat before bending under its own weight.
-    const mid=sign=>vertex(u+X*.49+size*.085*nx+sign*.48*dx,
+    const mid=sign=>vertex(u+X*.49+size*(.085*nx-.09*curl)+sign*.48*dx,
        v+Y*.49+size*.085*ny+sign*.48*dy,Math.max(.01,q+Z*.49+size*.115+sign*.48*dz),
        nx,ny,nz,dye,shade+.032);
     root(-1);root(1);mid(-1);mid(-1);root(1);mid(1);
@@ -2986,10 +2991,10 @@ function dogVertices(detail=false,stance=pose){
   limb(x,elbow,(C+top)*.5,front,top,.087,white,75,.14);
   const back=hip-.08+.52*sit-.13*rest-.21*gait,B=foot+Math.max(0,-gait)*.14;
   const knee=hip+.26+.16*sit,hock=hip-.125+.26*sit;
-  oval(x,hip+.04,H-.08,.237,.36,.382,saddle,0,290,.23);
+  oval(x+side*.115*sit,hip+.04,H-.08,.237,.36,.382,saddle,0,290,.23);
   limb(x,hip,H,knee,H*.66,.19,cream,90);
   limb(x,knee,H*.66,hock,H*.31,.113,cream,70);
-  limb(x,hock,H*.31,back,B,.083,white,52,.11);
+  limb(x,hock,H*.31,back,B,.083,side<0?tan:white,52,.11);
   for(const [Y,Q] of [[front,top],[back,B]]){
    oval(x,Y+.046,Q,.105,.152,.084,white,0,54,.06);
    for(let j=-1;j<=1;j++)oval(x+.064*j,Y+.15-.023*Math.abs(j),Q-.021,.047,.082,.053,cream);
@@ -3006,24 +3011,48 @@ function dogVertices(detail=false,stance=pose){
  oval(0,-.078,head+.213,.247,.242,.115,white,0,290,.15);
  for(const side of [-1,1]){
   oval(side*.198,.043,head-.104,.153,.212,.18,white,0,125,.138);
-  oval(side*.316,-.067,head+.047,.136,.159,.235,side===1?saddle:cream,-.44,240,.143,.29);
-  oval(side*.367,-.012,head+.106,.097,.129,.122,side===1?tan:white,-.58,96,.096);
-  oval(side*.39,-.081,head-.04,.084,.127,.165,side===1?tan:cream,-.39,160,.151,.43);
-  // Rose eyelids and a pale iris with a dark limbal ring.
-  const x=.153*side;
-  oval(x,.281,head+.005,.064,.028,.037,[.86,.654,.599]);
-  oval(x,.296,head+.005,.053,.019,.026,lip);
-  oval(x,.305,head+.004,.033,.018,.026,[.69,.832,.924]);
-  oval(x+side*.003,.318,head+.004,.017,.01,.020,dark);
-  oval(x-.009,.328,head+.015,.008,.004,.008,white);
-  oval(side*.147,.218,head+.078,.108,.066,.052,white,0,35,.043);
+  oval(side*.307,-.064,head+.034,.125,.151,.222,side===1?saddle:cream,-.32,240,.166,.31);
+  oval(side*.327,-.045,head+.172,.094,.124,.116,side===1?tan:white,-.31,121,.106);
+  oval(side*.355,-.054,head-.04,.063,.128,.172,side===1?tan:cream,-.20,190,.177,.32);
+  // Wrap both canthi around the skull. The outer corner sits higher.
+  const x=.148*side;
+  function lid(t,layer){
+   const u=Math.cos(t),v=Math.sin(t),off=(.058-.013*layer)*u;
+   const xx=x+side*off,yy=.331*Math.sqrt(1-(xx/.328)**2);
+   vertex(xx,yy+.011+.008*layer,head+.006+off*.045+v*(.035-.009*layer)*(1-.43*u*u),
+       xx/.328,yy/.331,.12*v,layer?[.75,.486,.442]:[.991,.887,.813],1);
+  }
+  for(let i=0;i<28;i++){
+   const t=tau*i/28,b=tau*(i+1)/28;
+   lid(t,0);lid(t,1);lid(b,1);lid(b,1);lid(t,0);lid(b,0);
+   lid(t,1);lid(b,1);vertex(x,.318,head+.006,.46*side,.89,0,[.59,.392,.386],1);
+  }
+  oval(x,.311,head+.006,.031,.017,.025,[.63,.735,.80]);
+  oval(x,.322,head+.006,.016,.009,.017,dark);
+  oval(x-.007,.331,head+.015,.005,.003,.005,white);
  }
- // Tapering nasal bridge, split upper lip and chin.
- oval(0,.338,head-.101,.134,.224,.115,white,-.30);
- oval(0,.397,head-.233,.13,.174,.055,cream);
- oval(0,.41,head-.211,.154,.174,.029,lip);
+ // The dorsal line from the stop to the nose slopes gently in profile.
+ // Each station stores depth, half width, upper and lower contours.
+ const bridge=[[.17,.219,.094,-.232],[.26,.181,.057,-.231],[.32,.145,.006,-.232],
+  [.42,.146,-.021,-.244],[.52,.128,-.048,-.246],[.575,.094,-.073,-.223],[.60,.053,-.115,-.196]];
+ function section(i,j){
+  const [y,w,top,bottom]=bridge[i],a=tau*j/32,l=Math.sin(a),u=Math.cos(a);
+  const blush=y>.49&&l>.93;
+  vertex(w*u,y,head+(top+bottom+l*(top-bottom))/2,u,.21,l,blush?[.956,.809,.763]:white,1);
+ }
+ for(let i=0;i<bridge.length-1;i++)for(let j=0;j<32;j++){
+  section(i,j);section(i+1,j);section(i,j+1);
+  section(i,j+1);section(i+1,j);section(i+1,j+1);
+ }
+ // Open the jaw around the hinge in the seated pose.
+ oval(0,.384,head-.241-.055*sit,.132,.192,.051,cream,-.08-.36*sit);
+ oval(0,.407,head-.213-.049*sit,.148,.175,.033+.044*sit,[.34,.155,.174],-.16-.12*sit);
+ if(sit>.04){
+  oval(0,.485,head-.221-.052*sit,.105,.128,.046*sit,[.803,.417,.467],-.34);
+  oval(0,.574,head-.243-.073*sit,.088,.067,.026*sit,[.913,.54,.58],-.31);
+ }
  for(const side of [-1,1]){
-  oval(side*.066,.432,head-.145,.105,.173,.098,white,-.12,46,.029);
+  oval(side*.061,.435,head-.16,.094,.167,.089,white,-.12,46,.029);
   for(let i=0;i<3;i++){
    const x=.157*side,y=.46-i*.037,q=head-.158+.017*i;
    oval(x,y,q,.007,.008,.005,tan);
@@ -3031,13 +3060,13 @@ function dogVertices(detail=false,stance=pose){
    vertex(x+side*(.176+.018*i),y+.06,q-.053+.023*i,0,0,1,white,1);
   }
  }
- oval(0,.576,head-.134,.097,.068,.073,rose,0,0,0,.21);
+ oval(0,.576,head-.143,.088,.068,.076,[.53,.32,.292],0,0,0,.21);
  for(const side of [-1,1]){
-  oval(side*.052,.627,head-.14,.026,.013,.018,lip,.25);
-  oval(side*.048,.636,head-.144,.016,.007,.011,[.245,.105,.112]);
+  oval(side*.05,.625,head-.15,.024,.013,.017,lip,.25);
+  oval(side*.044,.636,head-.151,.017,.008,.011,[.245,.105,.112]);
  }
  oval(0,.617,head-.187,.004,.009,.023,lip,.41);
- oval(-.027,.629,head-.096,.028,.005,.005,[.875,.639,.609]);
+ oval(-.027,.629,head-.106,.015,.003,.003,[.875,.639,.609]);
  if(k>mesh.length)throw Error('Dog mesh capacity exceeded');
  dogVertices.key=key;
  return dogVertices.mesh=mesh.subarray(0,k);
