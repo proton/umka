@@ -86,6 +86,7 @@ dialog button{width:100%;margin-top:8px}
 <radialGradient id="fur" cy=".25" r=".7"><stop stop-color="#ffffff"/><stop offset=".65" stop-color="#f8f6f4"/><stop offset="1" stop-color="#d2c6c2"/></radialGradient>
 <radialGradient id="rose" cx=".42" cy=".24" r=".79">
 <stop stop-color="#bb8883"/><stop offset=".58" stop-color="#925b56"/><stop offset="1" stop-color="#683d39"/></radialGradient>
+<radialGradient id="blush"><stop stop-color="#e9b6a5" stop-opacity=".55"/><stop offset="1" stop-color="#f1ccc1" stop-opacity="0"/></radialGradient>
 <pattern id="pores" width="9" height="8" patternUnits="userSpaceOnUse">
 <path fill="#431f23" d="M1 2l2-1 1 2-2 1zM5 6l1-2 2 1v2H6z"/>
 <path stroke="#ffded0" fill="none" d="M1 2l2-1 1 1M6 4l2 1M2 6l1 1M6 1h1"/></pattern>
@@ -103,6 +104,7 @@ dialog button{width:100%;margin-top:8px}
 <path d="M116 23Q126 15 145 16M152 16L158 16" stroke="#ffe0d6" stroke-opacity=".38" stroke-width="2.7" stroke-linecap="round" fill="none"/>
 </g>
 <path id="bridge" fill="url(#fur)" d="M43 100Q47 88 59 79L51 81Q61 69 77 62L68 64Q81 53 96 50L89 48Q102 44 113 47L109 43Q124 49 137 48L133 46Q151 49 167 46L163 48Q176 49 191 43L187 47Q198 44 211 48L204 50Q219 53 232 64L223 62Q239 69 249 81L241 79Q253 88 257 100Z"/>
+<ellipse cx="150" cy="57" rx="29" ry="9" fill="url(#blush)"/>
 <g id="guardHair" fill="none" stroke-linecap="round"/>
 <g stroke="#faf8f4" stroke-width=".75" fill="none" opacity=".8">
 <path d="M81 70Q52 46 20 55M219 70Q248 46 280 55M86 74Q59 60 30 69M84 82Q51 74 25 92M214 74Q241 60 270 69M216 82Q249 74 275 92"/></g>
@@ -3296,15 +3298,17 @@ function dogVertices(detail=false,stance=pose){
  const jumping=!detail&&vz!==0;
  const key=[detail,head,rest,rear,sit,stride,jumping].join('/');
  if(dogVertices.key===key)return dogVertices.mesh;
- let seed=97,k=0;
+ let seed=97,k=0,surface=0;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const white=[1,.985,.958],cream=[.955,.91,.85],tan=[.77,.63,.55],brown=[.48,.346,.29];
- const lip=[.39,.22,.22],dark=[.136,.083,.11];
- const mesh=dogVertices.buffer??=new Float32Array(5200000);
+ const dark=[.136,.083,.11];
+ // Allocate the high-detail buffer only when the player opens the portrait.
+ const mesh=detail?(dogVertices.full??=new Float32Array(6000000)):
+  (dogVertices.coarse??=new Float32Array(800000));
  function vertex(x,y,h,nx,ny,nz,col,tone){
   mesh[k++]=x;mesh[k++]=y;mesh[k++]=h;
   mesh[k++]=nx;mesh[k++]=ny;mesh[k++]=nz;
-  mesh[k++]=col[0]*tone;mesh[k++]=col[1]*tone;mesh[k++]=col[2]*tone;mesh[k++]=0;
+  mesh[k++]=col[0]*tone;mesh[k++]=col[1]*tone;mesh[k++]=col[2]*tone;mesh[k++]=detail?surface:0;
  }
  // Irregular chestnut patches over a dilute merle saddle.
  function saddle(x,y,h){
@@ -3327,25 +3331,32 @@ function dogVertices(detail=false,stance=pose){
    const dye=paint?col(u,v,q):col;
    if(!hair){vertex(u,v,q,nx,ny,nz,dye,1);return}
    // Tapered, swept guard hairs. Wide undercoat and fine overcoat.
-   const size=length*(.42+.48*rand()),width=(.014+rand()*.035)*(detail?.32:.72)*Math.min(1,length*6);
+   const size=length*(.42+.48*rand()),width=(.014+rand()*.035)*(detail?.21:.72)*Math.min(1,length*6);
    const shade=.91+rand()*.115,drift=(rand()-.5)*.34;
    const a=rand()*tau,dx=width*Math.cos(a),dy=width*Math.sin(a);
    const dz=width*(rand()-.5);
-   const curl=Math.sin(13*u+8*v+9*q);
+   const curl=Math.sin(17*u+9*v+12*q+1.2*Math.sin(18*q+8*v));
    const X=size*(nx*.49+drift*.56+.15*curl),Y=size*(ny*.47-.36+.13*curl),Z=size*(nz*.55-.67+drift);
    const root=sign=>vertex(u+sign*dx,v+sign*dy,q+sign*dz,nx,ny,nz,dye,shade);
    if(detail){
-    // The strand lifts off the undercoat before bending under its own weight.
-    const mid=sign=>vertex(u+X*.49+size*(.085*nx-.09*curl)+sign*.48*dx,
-       v+Y*.49+size*.085*ny+sign*.48*dy,Math.max(.01,q+Z*.49+size*.115+sign*.48*dz),
-       nx,ny,nz,dye,shade+.032);
-    root(-1);root(1);mid(-1);mid(-1);root(1);mid(1);
-    mid(-1);mid(1);
+    // Tapered ribbons with a gentle bow and a common flow in each lock.
+    const along=(t,sign)=>{
+     const bow=size*t*(1-t),w=sign*(1-t);
+     vertex(u+X*t+bow*(.24*nx-.24*curl)+w*dx,
+      v+Y*t+bow*(.27*ny+.13*curl)+w*dy,
+      Math.max(.01,q+Z*t+bow*.31+w*dz),nx,ny,nz,dye,shade+.071*t);
+    };
+    for(let j=0;j<2;j++){
+     const a=j/3,b=(j+1)/3;
+     along(a,-1);along(a,1);along(b,-1);
+     along(b,-1);along(a,1);along(b,1);
+    }
+    along(2/3,-1);along(2/3,1);
    }else{root(-1);root(1)}
    vertex(u+X,v+Y,Math.max(.01,q+Z),nx,ny,nz,dye,shade+.071);
   }
   for(const [i,j,l] of dogSphere(N,L))point(i,j,l,false);
-  for(let m=0;m<locks*(detail?4:1);m++){
+  for(let m=0;m<locks*(detail?3.7:1);m++){
    const a=tau*rand(),l=2*rand()-1,b=Math.sqrt(1-l*l);
    point(b*Math.cos(a),b*Math.sin(a),l,true);
   }
@@ -3390,25 +3401,37 @@ function dogVertices(detail=false,stance=pose){
  oval(0,-.078,head+.213,.247,.242,.115,white,0,290,.15);
  for(const side of [-1,1]){
   oval(side*.198,.043,head-.104,.153,.212,.18,white,0,125,.138);
-  oval(side*.307,-.064,head+.034,.125,.151,.222,side===1?saddle:cream,-.32,240,.166,.31);
+  const ear=(u,v,h)=>{
+   const fold=Math.sin(47*u+14*h+1.6*Math.sin(23*h))+Math.cos(32*v-9*h);
+   if(side<0)return fold>1.16?cream:white;
+   return h<head-.035||fold<-.94?cream:fold>.92?brown:tan;
+  };
+  oval(side*.307,-.064,head+.034,.125,.151,.222,ear,-.32,240,.166,.31);
   oval(side*.327,-.045,head+.172,.094,.124,.116,side===1?tan:white,-.31,121,.106);
-  oval(side*.355,-.054,head-.04,.063,.128,.172,side===1?tan:cream,-.20,190,.177,.32);
-  // Wrap both canthi around the skull. The outer corner sits higher.
-  const x=.148*side;
-  function lid(t,layer){
-   const u=Math.cos(t),v=Math.sin(t),off=(.058-.013*layer)*u;
-   const xx=x+side*off,yy=.331*Math.sqrt(1-(xx/.328)**2);
-   vertex(xx,yy+.011+.008*layer,head+.006+off*.045+v*(.035-.009*layer)*(1-.43*u*u),
-       xx/.328,yy/.331,.12*v,layer?[.75,.486,.442]:[.991,.887,.813],1);
+  oval(side*.355,-.054,head-.04,.063,.128,.172,ear,-.20,190,.177,.32);
+  // Concentric almond-shaped rings for the cornea, lid margin and pale fur.
+  const n=detail?48:20;
+  const rings=[[0,0,.032,dark],[.77,.76,.027,[.57,.69,.76]],
+   [.94,.94,.023,[.51,.32,.31]],[1,1,.022,[.68,.407,.40]],
+   [1.1,1.24,.021,[.84,.61,.56]],[1.22,1.52,.018,[.965,.834,.777]],
+   [1.55,2.17,.005,white],[1.72,2.5,-.006,white]];
+  function lid(i,j){
+   const [w,h,depth,color]=rings[i],u=Math.cos(j*tau/n),v=Math.sin(j*tau/n);
+   const x=side*(.146+.042*w*u),z=.008-.002*w*u+.021*h*v*(1-.48*u*u);
+   const y=.331*Math.sqrt(1-(x/.328)**2-(z/.311)**2);
+   vertex(x,y+depth,head+z,x/.328,y/.331,.32*v,color,i>=3&&i<6?1-.10*Math.max(0,v):1);
   }
-  for(let i=0;i<28;i++){
-   const t=tau*i/28,b=tau*(i+1)/28;
-   lid(t,0);lid(t,1);lid(b,1);lid(b,1);lid(t,0);lid(b,0);
-   lid(t,1);lid(b,1);vertex(x,.318,head+.006,.46*side,.89,0,[.59,.392,.386],1);
+  for(let i=0;i<rings.length-1;i++){
+   surface=i<2?1:0;
+   for(let j=0;j<n;j++){
+    lid(i,j);lid(i+1,j);lid(i+1,j+1);
+    if(i){lid(i,j);lid(i+1,j+1);lid(i,j+1)}
+   }
   }
-  oval(x,.311,head+.006,.031,.017,.025,[.63,.735,.80]);
-  oval(x,.322,head+.006,.016,.009,.017,dark);
-  oval(x-.007,.331,head+.015,.005,.003,.005,white);
+  if(!detail){
+   oval(side*.143,.326,head+.008,.014,.008,.015,dark);
+   oval(side*.143-.006,.334,head+.015,.004,.003,.004,white);
+  }
  }
  // The dorsal line from the stop to the nose slopes gently in profile.
  // Each station stores depth, half width, upper and lower contours.
@@ -3426,26 +3449,54 @@ function dogVertices(detail=false,stance=pose){
  // Open the jaw around the hinge in the seated pose.
  oval(0,.384,head-.241-.055*sit,.132,.192,.051,cream,-.08-.36*sit);
  oval(0,.407,head-.213-.049*sit,.148,.175,.033+.044*sit,[.34,.155,.174],-.16-.12*sit);
+ surface=3;
  if(sit>.04){
-  oval(0,.485,head-.221-.052*sit,.105,.128,.046*sit,[.803,.417,.467],-.34);
-  oval(0,.574,head-.243-.073*sit,.088,.067,.026*sit,[.913,.54,.58],-.31);
+  oval(0,.485,head-.234-.059*sit,.103,.152,.048*sit,[.86,.47,.52],-.38);
+
  }
  for(const side of [-1,1]){
+  surface=0;
   oval(side*.061,.435,head-.16,.094,.167,.089,white,-.12,46,.029);
-  for(let i=0;i<3;i++){
-   const x=.157*side,y=.46-i*.037,q=head-.158+.017*i;
-   oval(x,y,q,.007,.008,.005,tan);
-   vertex(x,y,q,0,0,1,white,1);vertex(x,y,q+.004,0,0,1,white,1);
-   vertex(x+side*(.176+.018*i),y+.06,q-.053+.023*i,0,0,1,white,1);
+  // Follicles and fine, arched whiskers.
+  for(let i=0;i<12;i++){
+   const y=.425+.025*(i%4),q=head-.143-.018*Math.floor(i/4);
+   const x=side*(.061+.094*Math.sqrt(1-((y-.435)/.167)**2-((q-head+.16)/.089)**2));
+   if(detail){
+    for(const [u,v,l] of dogSphere(8,4))vertex(x+.0036*u,y+.0039*v,q+.0031*l,u,v,l,[.764,.628,.558],1);
+   }
+   if(i%3===1)continue;
+   function whisker(t,edge){
+    const dz=t*(.044-.032*Math.floor(i/4))-.048*t*t;
+    vertex(x+side*t*(.135+.047*Math.sin(i*4)),y+t*(.064+.015*(i%4)),
+     q+dz+edge*.0013*(1-t),0,.74,.68,cream,1);
+   }
+   for(let j=0;j<4;j++){
+    const a=j/4,b=(j+1)/4;
+    whisker(a,-1);whisker(a,1);whisker(b,1);
+    whisker(a,-1);whisker(b,1);whisker(b,-1);
+   }
   }
  }
- oval(0,.576,head-.143,.088,.068,.076,[.53,.32,.292],0,0,0,.21);
- for(const side of [-1,1]){
-  oval(side*.05,.625,head-.15,.024,.013,.017,lip,.25);
-  oval(side*.044,.636,head-.151,.017,.008,.011,[.245,.105,.112]);
+ // A single tapered surface with recessed nostrils and central groove.
+ surface=2;
+ const segments=detail?64:32;
+ function nose(i,j){
+  const a=i*tau/segments,b=(j/segments-.25)*Math.PI*2;
+  const u=Math.cos(a)*Math.cos(b),v=Math.sin(a)*Math.cos(b),l=Math.sin(b);
+  const x=.089*u*(1+.24*l),z=.073*l;
+  const dx=(Math.abs(x)-.045)/.018,dz=(z+.011-.12*Math.abs(x))/.0105;
+  const pit=Math.exp(-dx*dx-dz*dz)*Math.max(0,v);
+  const groove=Math.exp(-x*x/.000013)*clamp(-l*2,0,1)*Math.max(0,v);
+  const y=.579+.066*v-.032*pit-.004*groove;
+  const tint=clamp(.47+.53*l-.94*pit-.17*groove,0,1);
+  const color=[.327+.324*tint,.163+.258*tint,.16+.225*tint];
+  vertex(x,y,head-.143+z,u-.76*Math.sign(x)*dx*pit,v,l-.15-1.6*dz*pit,color,1-.61*pit);
  }
- oval(0,.617,head-.187,.004,.009,.023,lip,.41);
- oval(-.027,.629,head-.106,.015,.003,.003,[.875,.639,.609]);
+ for(let i=0;i<segments;i++)for(let j=0;j<segments/2;j++){
+  nose(i,j);nose(i+1,j);nose(i+1,j+1);
+  nose(i,j);nose(i+1,j+1);nose(i,j+1);
+ }
+ surface=0;
  if(k>mesh.length)throw Error('Dog mesh capacity exceeded');
  dogVertices.key=key;
  return dogVertices.mesh=mesh.subarray(0,k);
@@ -3561,13 +3612,18 @@ function mirrorPass(gl,pg,loc,xyz,buf){
 // An isolated WebGL canvas keeps the in-game camera and mirror state intact.
 function setupPortrait(){
  // Short tufts at the edge of the first-person muzzle.
- let paths='';
+ let paths='',wisps='';
+ for(let i=0;i<520;i++){
+  const t=Math.sin(i*2.39996),y=51+(i%44),x=150+t*(55+.75*(y-51));
+  const dx=t*(3+2*Math.cos(i*3.8));
+  wisps+='M'+x.toFixed(1)+' '+y+'q'+dx.toFixed(1)+' 4 '+(dx*2).toFixed(1)+' 10';
+ }
  for(let i=0;i<282;i++){
   const t=(i+.5)/141-1,x=150+92*t,y=49+33*Math.pow(Math.abs(t),3.8)+1.4*Math.sin(i*18.39);
   const dx=t*(4+2*Math.cos(i*25.7)),dy=2.1+2.2*Math.sin(i*12.33);
   paths+='M'+x.toFixed(1)+' '+(y+10).toFixed(1)+'q'+dx.toFixed(1)+' -9 '+(dx*1.14).toFixed(1)+' -'+(dy+10).toFixed(1);
  }
- $('guardHair').innerHTML='<path stroke="#fffaf5" stroke-width=".72" opacity=".72" d="'+paths+'"/>';
+ $('guardHair').innerHTML='<path stroke="#ad8474" stroke-width=".47" opacity=".19" d="'+wisps+'"/><path stroke="#fffaf5" stroke-width=".72" opacity=".72" d="'+paths+'"/>';
  const panel=$('portrait'),view=$('dogView');
  let gl,program,angle,elevation,zoom,drag,count,stance;
  function init(){
@@ -3583,25 +3639,62 @@ function setupPortrait(){
   compile(gl.FRAGMENT_SHADER,`#version 300 es
 precision highp float;
 in vec3 n,c,v;
+flat in highp int m;
+uniform float headZ;
+float grain(vec2 p){
+ vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));
+ a+=dot(a,a.yzx+33.33);
+ return fract((a.x+a.y)*a.z);
+}
 uniform vec3 origin;
 out vec4 frag;
 void main(){
  vec3 normal=normalize(n),eye=normalize(origin-v);
- float rim=pow(1.-abs(dot(eye,normal)),3.);
+ float rim=pow(max(0.,1.-abs(dot(eye,normal))),3.);
  float key=dot(normal,normalize(vec3(.43,.66,.72)));
  vec3 light=vec3(.741,.751,.78)+vec3(.257,.235,.20)*key+vec3(.18,.17,.15)*rim;
  float ao=smoothstep(0.,.20,v.z);
- frag=vec4(c*light*(.77+.23*ao),1.);
+ vec3 p=v-vec3(0.,0.,headZ);
+ vec3 col=c*light*(.77+.23*ao);
+ if(m==1){
+  // Pale blue-grey iris, darker limbal ring, warm corners and corneal reflection.
+  vec2 uv=vec2((abs(p.x)-.143)*1.16,p.z-.006)/.025;
+  float r=length(uv),a=atan(uv.y,uv.x);
+  float ray=sin(a*39.+r*2.)*.04+sin(a*53.-r*5.)*.042;
+  vec3 iris=vec3(.65,.735,.80)+ray-.29*smoothstep(.70,1.,r);
+  col=mix(vec3(.12,.075,.09),iris,smoothstep(.51,.62,r));
+  col=mix(col,vec3(.76,.52,.48),smoothstep(.92,1.34,r));
+  col*=1.-.42*smoothstep(.02,.93,uv.y);
+  uv.x*=sign(p.x);
+  col+=vec3(1.15)*exp(-27.*dot(uv-vec2(.30,.34),uv-vec2(.30,.34)));
+  col+=vec3(.39)*exp(-85.*dot(uv+vec2(.34,.23),uv+vec2(.34,.23)));
+ }else if(m==2){
+  vec2 cell=floor((p.xz+p.y*.25)*255.);
+  float spec=pow(max(0.,dot(normal,normalize(eye+vec3(.42,.73,.85)))),26.);
+  col=col*(.89+.19*grain(cell))+vec3(.21,.17,.15)*spec*(.35+grain(cell));
+ }else if(m==3){
+  col*=.65+.31*smoothstep(.47,.63,p.y)+.05*smoothstep(.001,.009,abs(p.x));
+  col+=vec3(.07,.04,.04)*pow(max(0.,dot(eye,normal)),8.);
+ }else{
+  // Wavy fibres sampled in dog space stay fixed when the camera moves.
+  float flow=p.x+.27*p.y+.014*sin(p.z*24.+p.y*7.+p.x*15.);
+  vec2 cell=floor(vec2(flow*390.,p.z*32.+p.y*25.));
+  float hair=grain(cell)-.5;
+  float underChin=exp(-18.*dot(p-vec3(0.,.18,-.30),p-vec3(0.,.18,-.30)));
+  col*=.985+.054*hair-.117*underChin;
+  col+=vec3(.045,.039,.035)*rim;
+ }
+ frag=vec4(col,1.);
 }`);
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-  [3,3,3].forEach((size,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,40,i*12)});
+  [3,3,3,1].forEach((size,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,40,i*12)});
  }
  function paint(){
   if(!panel.open)return;
-  const ratio=view.clientWidth/view.clientHeight,scale=Math.min(2,devicePixelRatio);
+  const ratio=view.clientWidth/view.clientHeight,scale=Math.min(2,Math.max(1.5,devicePixelRatio));
   view.width=Math.round(view.clientWidth*scale);view.height=Math.round(view.clientHeight*scale);
   gl.viewport(0,0,view.width,view.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const s=Math.sin(angle),c=Math.cos(angle),t=Math.sin(elevation),b=Math.cos(elevation);
@@ -3610,6 +3703,7 @@ void main(){
   const width=zoom?1.88:2.56+1.98*Math.abs(s);
   const f=16.6/Math.max(range,width/ratio);
   const loc=name=>gl.getUniformLocation(program,name);
+  gl.uniform1f(loc('headZ'),poses[stance]);
   gl.uniform1i(loc('mode'),1);gl.uniform2f(loc('scale'),f/ratio,f);
   gl.uniform3fv(loc('origin'),add(target,mul(axis,8.5)));
   gl.uniform3fv(loc('forward'),mul(axis,-1));gl.uniform3f(loc('side'),-c,s,0);
