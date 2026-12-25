@@ -106,7 +106,7 @@ dialog button{width:100%;margin-top:8px}
 <dialog id="info"><h2>Умка дома</h2>
 <p>Гуляй по квартире или найди пять золотых косточек. Подойди поближе, чтобы забрать косточку. «Нюх» покажет дорогу к ближайшей.</p>
 <p><b>W / S</b> или ↑ ↓ — вперёд и назад. <b>A / D</b> или ← → — поворот влево и вправо. Shift — бежать. На телефоне двигайся джойстиком и тяни за экран, чтобы осмотреться.</p>
-<p><b>1</b> — встать, <b>2</b> — сесть, <b>3</b> — лечь. <b>4</b> — привстать на задние лапы у стены или стола. Повернись к опоре. Ещё раз <b>4</b> — опуститься. При движении Умка сама встанет. <b>Пробел</b> — прыгнуть вперёд. Можно запрыгнуть на диван, кровать, папасан или низкий столик LACK. Со спинки дивана на лежанку можно перейти шагом. <b>N</b> — нюх.</p>
+<p><b>1</b> — встать, <b>2</b> — сесть, <b>3</b> — лечь. <b>4</b> — привстать на задние лапы у стены, стола или бортика ванны. Повернись к опоре. Ещё раз <b>4</b> — опуститься. При движении Умка сама встанет. <b>Пробел</b> — прыгнуть вперёд. Можно запрыгнуть на диван, кровать, папасан или низкий столик LACK. Со спинки дивана на лежанку можно перейти шагом. <b>N</b> — нюх.</p>
 <button id="resume">Продолжить</button><button id="sound" aria-pressed="true">Звук шагов · вкл</button><button id="reset">Начать заново</button></dialog>
 <script>
 'use strict';
@@ -2005,7 +2005,7 @@ function canBrace(p,yaw,z){
  if(M.walls.some(w=>distance(p,w.a,w.b)<=1.6+w.thickness/2&&
     reaches(q=>distance(q,w.a,w.b)<=w.thickness/2)))return true;
  return supports.some(({center:[x,y,h],size:[w,d,t],angle})=>{
-  if(h+t/2<z+1.7||h-t/2>z+3.1||len(sub(p,[x,y]))>1.6+Math.hypot(w,d)/2)return false;
+  if(h+t/2<z+.40/.3048||h-t/2>z+3.1||len(sub(p,[x,y]))>1.6+Math.hypot(w,d)/2)return false;
   return reaches(q=>{
    const [u,v]=rot(sub(q,[x,y]),-rad(angle));
    return Math.abs(u)<=w/2+.05&&Math.abs(v)<=d/2+.05;
@@ -2155,7 +2155,7 @@ function setPose(i){
  if(i===3){
   if(pose===3)i=0;
   else if(!canBrace(p,yaw,z)){
-   message(roof[cell(p)]<z+poses[3]+.08?'Сверху мало места':'Подойди носом к столу или стене');
+   message(roof[cell(p)]<z+poses[3]+.08?'Сверху мало места':'Подойди ближе и повернись к опоре');
    return;
   }else braceYaw=yaw;
  }
