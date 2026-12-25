@@ -51,10 +51,21 @@ dialog button{width:100%;margin-top:8px}
 @media(orientation:landscape){#muzzle{bottom:-2px;clip-path:none;width:min(27vw,40vh)}}
 @media(max-width:390px){#stick{position:fixed;bottom:136px;left:var(--pad)}#poses{margin:auto}}
 #notice{max-width:94vw;white-space:normal;text-align:center;width:max-content}
+#portrait{padding:0;width:min(92vw,760px);overflow:hidden;background:radial-gradient(ellipse at 46% 39%,#889eac,#465465 75%);border-radius:26px}
+#portrait canvas{position:relative;display:block;height:min(75dvh,570px);width:100%;touch-action:none}
+#portrait h2,#portrait small,#portrait button{position:absolute;margin:0}
+#portrait h2{left:24px;top:18px;font-size:22px;pointer-events:none}
+#portrait small{bottom:16px;width:100%;text-align:center;pointer-events:none;color:white}
+#portrait button{right:14px;top:14px;width:40px;height:40px;padding:0;font-size:24px}
+#portrait #magnify{width:auto;right:14px;top:auto;bottom:12px;font-size:13px;padding:6px 14px;height:34px}
+#portrait small{bottom:20px;text-shadow:0 1px 3px #101421}
+@media(max-width:540px){#portrait small{width:auto;left:15px;font-size:11px}}
+#portrait:before{content:"";position:absolute;inset:68% 12% 6%;background:radial-gradient(ellipse,#17233966,transparent 66%)}
+.profile span{color:var(--gold);font-size:21px}.profile{text-align:left}
 </style>
 <canvas id="world"></canvas><div class="shade"></div>
 <header>
-<div class="panel profile">
+<button id="profile" class="panel profile" title="Рассмотреть Умку в 3D" aria-haspopup="dialog">
 <svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true">
 <circle cx="32" cy="32" r="32" fill="#ffce61"/>
 <path fill="#d4b8a0" d="M14 13Q5 8 5 23Q6 41 18 37H46Q59 41 59 23Q59 8 50 13L32 19Z"/>
@@ -66,7 +77,7 @@ dialog button{width:100%;margin-top:8px}
 <path fill="#fc8776" d="M27 48Q32 46 37 48Q37 61 32 60Q27 61 27 48"/>
 <path d="M22 45Q26 52 32 44Q38 52 42 45" stroke="#302434" fill="none" stroke-width="2.4" stroke-linecap="round"/>
 </svg>
-<div><strong>Умка</strong><small id="room">Гостиная</small></div></div>
+<div><strong>Умка</strong><small id="room">Гостиная</small></div><span aria-hidden="true">›</span></button>
 <div id="hunt" class="panel"><svg width="29" height="25" viewBox="0 0 34 28"><path fill="#ffce61" d="M10 5a5 5 0 1 0-6 8 5 5 0 1 0 8 5h10a5 5 0 1 0 8-5 5 5 0 1 0-8-5H12Z" transform="rotate(-24 17 14)"/></svg><span id="count">0 / 5</span></div>
 <button id="help" aria-label="Как играть">?</button>
 </header>
@@ -75,9 +86,14 @@ dialog button{width:100%;margin-top:8px}
 <radialGradient id="fur" cy=".25" r=".7"><stop stop-color="#ffffff"/><stop offset=".65" stop-color="#f8f6f4"/><stop offset="1" stop-color="#d2c6c2"/></radialGradient>
 <radialGradient id="rose" cx=".42" cy=".24" r=".79">
 <stop stop-color="#bb8883"/><stop offset=".58" stop-color="#925b56"/><stop offset="1" stop-color="#683d39"/></radialGradient>
-<pattern id="pores" width="7" height="6" patternUnits="userSpaceOnUse">
-<circle cx="2" cy="1" r=".8" fill="#451f21"/><circle cx="5" cy="4" r="1" fill="#ffe2d6"/></pattern>
-<g id="paw"><path d="M0 122V96Q-8 35 30 40Q44 26 58 44Q80 40 79 96V122" fill="url(#fur)"/><path d="M30 40q-6 8-6 24m34-20q4 7 3 19" stroke="#cec4be" stroke-width="3" fill="none"/></g>
+<pattern id="pores" width="9" height="8" patternUnits="userSpaceOnUse">
+<path fill="#431f23" d="M1 2l2-1 1 2-2 1zM5 6l1-2 2 1v2H6z"/>
+<path stroke="#ffded0" fill="none" d="M1 2l2-1 1 1M6 4l2 1M2 6l1 1M6 1h1"/></pattern>
+<g id="paw">
+<path d="M0 120L5 85 1 89 6 71Q2 46 17 47Q24 30 39 39Q53 30 62 48Q78 44 75 74L79 86 74 83 80 121" fill="url(#fur)"/>
+<path d="M17 48Q13 54 17 67M39 39Q36 45 39 61M62 48Q65 54 62 67" stroke="#cec4be" stroke-width="1.5" fill="none"/>
+<path fill="#b7a29a" d="M9 52l2-7 3 4M23 41l4-7 1 5M47 39l3-5 2 6M66 48l3-3 1 6"/>
+<path stroke="#fff" opacity=".9" fill="none" d="M6 65l-4 16 6-9-6 19M70 64l7 16-5-6 7 21M31 43l-2 20M45 43l-2 18"/></g>
 </defs>
 <g id="paws" opacity="0"><use href="#paw" x="6"/><use href="#paw" x="215"/></g>
 <!-- First-person view: the bridge of the muzzle hides the front of the nose. -->
@@ -86,9 +102,10 @@ dialog button{width:100%;margin-top:8px}
 <use href="#leather" fill="url(#pores)" opacity=".14"/>
 <path d="M116 23Q126 15 145 16M152 16L158 16" stroke="#ffe0d6" stroke-opacity=".38" stroke-width="2.7" stroke-linecap="round" fill="none"/>
 </g>
-<path fill="url(#fur)" d="M43 100Q47 88 59 79L51 81Q61 69 77 62L68 64Q81 53 96 50L89 48Q102 44 113 47L109 43Q124 49 137 48L133 46Q151 49 167 46L163 48Q176 49 191 43L187 47Q198 44 211 48L204 50Q219 53 232 64L223 62Q239 69 249 81L241 79Q253 88 257 100Z"/>
-<g stroke="#faf8f4" stroke-width="1.1" fill="none" opacity=".8">
-<path d="M86 74Q59 60 30 69M84 82Q51 74 25 92M214 74Q241 60 270 69M216 82Q249 74 275 92"/></g>
+<path id="bridge" fill="url(#fur)" d="M43 100Q47 88 59 79L51 81Q61 69 77 62L68 64Q81 53 96 50L89 48Q102 44 113 47L109 43Q124 49 137 48L133 46Q151 49 167 46L163 48Q176 49 191 43L187 47Q198 44 211 48L204 50Q219 53 232 64L223 62Q239 69 249 81L241 79Q253 88 257 100Z"/>
+<g id="guardHair" fill="none" stroke-linecap="round"/>
+<g stroke="#faf8f4" stroke-width=".75" fill="none" opacity=".8">
+<path d="M81 70Q52 46 20 55M219 70Q248 46 280 55M86 74Q59 60 30 69M84 82Q51 74 25 92M214 74Q241 60 270 69M216 82Q249 74 275 92"/></g>
 </svg>
 <div class="panel" hidden id="trail"><span id="arrow">↑</span><span id="target"></span></div>
 <div class="panel" hidden id="notice" role="status"></div>
@@ -103,8 +120,9 @@ dialog button{width:100%;margin-top:8px}
 <button aria-pressed="false"><svg viewBox="0 0 52 34"><path d="M1 20Q6 24 11 21Q16 17 26 21L32 14 32 8 37 11 41 11 43 15 49 16Q48 23 39 22L35 28H48Q52 28 51 33H10Q5 32 7 26Q1 25 1 20"/></svg>Лечь</button>
 <button aria-pressed="false" title="4"><svg viewBox="0 0 52 34"><path d="M3 16Q10 16 14 22L24 9V1L30 4H35L37 7L44 8Q43 13 34 12L32 14H44V18H29L22 25L24 29Q29 29 29 33H20L18 27L15 33H9L12 25Q4 24 3 16M46 4H49V33H46Z"/></svg>Привстать</button>
 </div></footer>
+<dialog id="portrait" aria-labelledby="portraitName"><canvas id="dogView" tabindex="0" aria-label="Модель Умки. Крутите мышью или стрелками"></canvas><h2 id="portraitName">Умка</h2><button id="back" aria-label="Закрыть">×</button><button id="magnify">Приблизить</button><small>Потяни, чтобы повернуть</small></dialog>
 <dialog id="info"><h2>Умка дома</h2>
-<p>Гуляй по квартире или найди пять золотых косточек. Подойди поближе, чтобы забрать косточку. «Нюх» покажет дорогу к ближайшей.</p>
+<p>Нажми на портрет Умки, чтобы рассмотреть её в 3D. Гуляй по квартире или найди пять золотых косточек. Подойди поближе, чтобы забрать косточку. «Нюх» покажет дорогу к ближайшей.</p>
 <p><b>W / S</b> или ↑ ↓ — вперёд и назад. <b>A / D</b> или ← → — поворот влево и вправо. Shift — бежать. На телефоне двигайся джойстиком и тяни за экран, чтобы осмотреться.</p>
 <p><b>1</b> — встать, <b>2</b> — сесть, <b>3</b> — лечь. <b>4</b> — привстать на задние лапы у стены, стола или бортика ванны. Повернись к опоре. Ещё раз <b>4</b> — опуститься. Удерживай движение вперёд у стены, чтобы Умка привстала. Отпусти, чтобы она опустилась. <b>Пробел</b> — прыгнуть вперёд. Можно запрыгнуть на диван, кровать, папасан или низкий столик LACK. Со спинки дивана на лежанку можно перейти шагом. <b>N</b> — нюх.</p>
 <button id="resume">Продолжить</button><button id="sound" aria-pressed="true">Звук шагов · вкл</button><button id="reset">Начать заново</button></dialog>
@@ -426,63 +444,78 @@ const M={"surfaces": [{"id": "interior", "label": "Квартира", "polygon":
   {"type":"box","center":[40.85,2.26,5.756],"size":[0.012,0.36,0.06],"angle":0,"color":"#f4eee4","group":"living","material":"plain"},
   {"type":"box","center":[41.37,1.04,6.4173],"size":[1.02,0.96,0.164],"angle":-3,"color":"#f4eee4","group":"living","material":"plain"},
   {"type":"box","center":[40.85,1.04,6.4173],"size":[0.012,0.36,0.06],"angle":0,"color":"#c07959","group":"living","material":"plain"},
-  {"type":"box","center":[29.225,9.215,0.16],"size":[0.09,0.09,0.32],"angle":0,"color":"#b98555","group":"living","material":"wood"},
-  {"type":"box","center":[29.225,9.945,0.16],"size":[0.09,0.09,0.32],"angle":0,"color":"#b98555","group":"living","material":"wood"},
-  {"type":"box","center":[31.095,9.215,0.16],"size":[0.09,0.09,0.32],"angle":0,"color":"#b98555","group":"living","material":"wood"},
-  {"type":"box","center":[31.095,9.945,0.16],"size":[0.09,0.09,0.32],"angle":0,"color":"#b98555","group":"living","material":"wood"},
-  {"type":"box","center":[30.16,9.58,0.98],"size":[1.1,0.99,1.34],"angle":0,"color":"#b98555","group":"living","material":"wood"},
-  {"type":"cylinder","center":[29.61,9.58,0.98],"size":[0.99,0.99,1.34],"angle":0,"color":"#92673c","group":"living","material":"wood"},
-  {"type":"cylinder","center":[29.61,9.58,1.7],"size":[1.12,1.12,0.1],"angle":0,"color":"#b98555","group":"living","material":"wood"},
-  {"type":"box","center":[29.561,10.0776,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.4649,10.0585,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.3743,10.021,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.2928,9.9665,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.2235,9.8972,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.169,9.8157,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.1315,9.7251,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.1124,9.629,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.1124,9.531,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.1315,9.4349,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.169,9.3443,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.2235,9.2628,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.2928,9.1935,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.3743,9.139,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.4649,9.1015,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.561,9.0824,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"cylinder","center":[30.71,9.58,0.98],"size":[0.99,0.99,1.34],"angle":0,"color":"#92673c","group":"living","material":"wood"},
-  {"type":"cylinder","center":[30.71,9.58,1.7],"size":[1.12,1.12,0.1],"angle":0,"color":"#b98555","group":"living","material":"wood"},
-  {"type":"box","center":[30.759,10.0776,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.8551,10.0585,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.9457,10.021,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[31.0272,9.9665,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[31.0965,9.8972,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[31.151,9.8157,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[31.1885,9.7251,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[31.2076,9.629,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[31.2076,9.531,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[31.1885,9.4349,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[31.151,9.3443,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[31.0965,9.2628,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[31.0272,9.1935,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.9457,9.139,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.8551,9.1015,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.759,9.0824,0.98],"size":[0.033,0.033,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.16,10.08,0.98],"size":[1.1,0.03,1.15],"angle":0,"color":"#8c6840","group":"living","material":"wood"},
-  {"type":"box","center":[29.66,10.11,0.98],"size":[0.034,0.03,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.76,10.11,0.98],"size":[0.034,0.03,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.86,10.11,0.98],"size":[0.034,0.03,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[29.96,10.11,0.98],"size":[0.034,0.03,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.06,10.11,0.98],"size":[0.034,0.03,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.16,10.11,0.98],"size":[0.034,0.03,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.26,10.11,0.98],"size":[0.034,0.03,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.36,10.11,0.98],"size":[0.034,0.03,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.46,10.11,0.98],"size":[0.034,0.03,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.56,10.11,0.98],"size":[0.034,0.03,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.66,10.11,0.98],"size":[0.034,0.03,1.13],"angle":0,"color":"#cfa169","group":"living","material":"wood"},
-  {"type":"box","center":[30.16,9.58,1.7],"size":[1.1,1.12,0.1],"angle":0,"color":"#b98555","group":"living","material":"wood"},
-  {"type":"box","center":[30.16,9.58,1.805],"size":[0.89,0.64,0.11],"angle":-5,"color":"#263d54","group":"living","material":"plain"},
-  {"type":"box","center":[30.16,9.58,1.915],"size":[0.83,0.64,0.11],"angle":-1,"color":"#c07959","group":"living","material":"plain"},
-  {"type":"box","center":[30.16,9.58,2.025],"size":[0.77,0.64,0.11],"angle":3,"color":"#f4eee4","group":"living","material":"plain"},
+  {"type":"box","center":[29.225,9.16,0.18],"size":[0.098,0.098,0.36],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"box","center":[29.225,9.84,0.18],"size":[0.098,0.098,0.36],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"box","center":[31.015,9.16,0.18],"size":[0.098,0.098,0.36],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"box","center":[31.015,9.84,0.18],"size":[0.098,0.098,0.36],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"box","center":[30.12,9.5,0.38],"size":[1.29,1.11,0.085],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"cylinder","center":[29.475,9.5,0.38],"size":[1.11,1.11,0.085],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"cylinder","center":[30.765,9.5,0.38],"size":[1.11,1.11,0.085],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"box","center":[30.12,9.5,1.79],"size":[1.29,1.11,0.085],"angle":0,"color":"#dca369","group":"living","material":"wood","plan_id":"cane-console","plan_size":[2.4,1.11]},
+  {"type":"cylinder","center":[29.475,9.5,1.79],"size":[1.11,1.11,0.085],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"cylinder","center":[30.765,9.5,1.79],"size":[1.11,1.11,0.085],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"box","center":[30.44,9.5,1.09],"size":[0.084,1.04,1.34],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"box","center":[30.12,9.01,1.09],"size":[1.33,0.07,1.34],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"box","center":[29.475,9.5,1.09],"size":[0.055,1.02,1.34],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"box","center":[29.82,9.5,0.97],"size":[0.6,1.04,0.063],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"box","center":[29.4353,10.0044,1.09],"size":[0.081,0.03,1.34],"angle":4.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.3569,9.992,1.09],"size":[0.081,0.03,1.34],"angle":13.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.2814,9.9675,1.09],"size":[0.081,0.03,1.34],"angle":22.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.2106,9.9314,1.09],"size":[0.081,0.03,1.34],"angle":31.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.1464,9.8848,1.09],"size":[0.081,0.03,1.34],"angle":40.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.0902,9.8286,1.09],"size":[0.081,0.03,1.34],"angle":49.49999999999999,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.0436,9.7644,1.09],"size":[0.081,0.03,1.34],"angle":58.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.0075,9.6936,1.09],"size":[0.081,0.03,1.34],"angle":67.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[28.983,9.6181,1.09],"size":[0.081,0.03,1.34],"angle":76.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[28.9706,9.5397,1.09],"size":[0.081,0.03,1.34],"angle":85.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[28.9706,9.4603,1.09],"size":[0.081,0.03,1.34],"angle":94.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[28.983,9.3819,1.09],"size":[0.081,0.03,1.34],"angle":103.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.0075,9.3064,1.09],"size":[0.081,0.03,1.34],"angle":112.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.0436,9.2356,1.09],"size":[0.081,0.03,1.34],"angle":121.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.0902,9.1714,1.09],"size":[0.081,0.03,1.34],"angle":130.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.1464,9.1152,1.09],"size":[0.081,0.03,1.34],"angle":139.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.2106,9.0686,1.09],"size":[0.081,0.03,1.34],"angle":148.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.2814,9.0325,1.09],"size":[0.081,0.03,1.34],"angle":157.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.3569,9.008,1.09],"size":[0.081,0.03,1.34],"angle":166.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.4353,8.9956,1.09],"size":[0.081,0.03,1.34],"angle":175.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[30.8047,10.0044,1.09],"size":[0.081,0.03,1.34],"angle":-4.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[30.8831,9.992,1.09],"size":[0.081,0.03,1.34],"angle":-13.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[30.9586,9.9675,1.09],"size":[0.081,0.03,1.34],"angle":-22.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.0294,9.9314,1.09],"size":[0.081,0.03,1.34],"angle":-31.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.0936,9.8848,1.09],"size":[0.081,0.03,1.34],"angle":-40.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.1498,9.8286,1.09],"size":[0.081,0.03,1.34],"angle":-49.49999999999999,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.1964,9.7644,1.09],"size":[0.081,0.03,1.34],"angle":-58.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.2325,9.6936,1.09],"size":[0.081,0.03,1.34],"angle":-67.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.257,9.6181,1.09],"size":[0.081,0.03,1.34],"angle":-76.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.2694,9.5397,1.09],"size":[0.081,0.03,1.34],"angle":-85.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.2694,9.4603,1.09],"size":[0.081,0.03,1.34],"angle":-94.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.257,9.3819,1.09],"size":[0.081,0.03,1.34],"angle":-103.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.2325,9.3064,1.09],"size":[0.081,0.03,1.34],"angle":-112.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.1964,9.2356,1.09],"size":[0.081,0.03,1.34],"angle":-121.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.1498,9.1714,1.09],"size":[0.081,0.03,1.34],"angle":-130.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.0936,9.1152,1.09],"size":[0.081,0.03,1.34],"angle":-139.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[31.0294,9.0686,1.09],"size":[0.081,0.03,1.34],"angle":-148.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[30.9586,9.0325,1.09],"size":[0.081,0.03,1.34],"angle":-157.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[30.8831,9.008,1.09],"size":[0.081,0.03,1.34],"angle":-166.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[30.8047,8.9956,1.09],"size":[0.081,0.03,1.34],"angle":-175.5,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[30.61,10.004,1.09],"size":[0.32,0.034,1.34],"angle":0,"color":"#cf9657","group":"living","material":"cane"},
+  {"type":"box","center":[29.48,10.014,1.09],"size":[0.063,0.059,1.34],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"box","center":[30.44,10.014,1.09],"size":[0.063,0.059,1.34],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"box","center":[30.77,10.014,1.09],"size":[0.063,0.059,1.34],"angle":0,"color":"#dca369","group":"living","material":"wood"},
+  {"type":"box","center":[29.92,9.5,0.481],"size":[0.89,0.64,0.11],"angle":90,"color":"#263d54","group":"living","material":"plain"},
+  {"type":"box","center":[29.92,9.5,0.591],"size":[0.83,0.64,0.11],"angle":94,"color":"#c07959","group":"living","material":"plain"},
+  {"type":"box","center":[29.92,9.5,0.701],"size":[0.77,0.64,0.11],"angle":98,"color":"#f4eee4","group":"living","material":"plain"},
+  {"type":"box","center":[29.95,9.5,1.08],"size":[0.74,0.71,0.146],"angle":0,"color":"#1c2c3b","group":"living","material":"plain"},
+  {"type":"box","center":[29.66,9.5,1.888],"size":[0.89,0.64,0.11],"angle":89,"color":"#263d54","group":"living","material":"plain"},
+  {"type":"box","center":[29.66,9.5,1.998],"size":[0.83,0.64,0.11],"angle":93,"color":"#c07959","group":"living","material":"plain"},
+  {"type":"box","center":[29.66,9.5,2.108],"size":[0.77,0.64,0.11],"angle":97,"color":"#f4eee4","group":"living","material":"plain"},
+  {"type":"box","center":[29.67,9.5,2.17],"size":[0.76,0.94,0.03],"angle":-4,"color":"#cc5140","group":"living","material":"plain"},
+  {"type":"box","center":[30.13,9.16,1.87],"size":[0.17,0.38,0.066],"angle":0,"color":"#1c2c3b","group":"living","material":"plain"},
+  {"type":"cylinder","center":[30.42,9.31,1.85],"size":[0.43,0.43,0.034],"angle":0,"color":"#5e4030","group":"living","material":"plain"},
+  {"type":"cylinder","center":[30.42,9.31,2.024],"size":[0.34,0.34,0.314],"angle":0,"color":"#fffaf3","group":"living","material":"plain"},
+  {"type":"cylinder","center":[30.42,9.31,2.183],"size":[0.289,0.289,0.01],"angle":0,"color":"#5e4030","group":"living","material":"plain"},
+  {"type":"cylinder","center":[30.68,9.71,2.093],"size":[0.283,0.283,0.52],"angle":0,"color":"#b7d1cf","group":"living","material":"plain"},
+  {"type":"cylinder","center":[30.68,9.71,2.36],"size":[0.3,0.3,0.02],"angle":0,"color":"#b4c3c9","group":"living","material":"plain"},
   {"type":"box","center":[39.2423,4.6923,0.6562],"size":[0.1667,0.1667,1.3125],"angle":0,"color":"#222120","group":"living","material":"plain","object":"lack"},
   {"type":"box","center":[39.2423,6.3277,0.6562],"size":[0.1667,0.1667,1.3125],"angle":0,"color":"#222120","group":"living","material":"plain","object":"lack"},
   {"type":"box","center":[40.8777,4.6923,0.6562],"size":[0.1667,0.1667,1.3125],"angle":0,"color":"#222120","group":"living","material":"plain","object":"lack"},
@@ -1824,16 +1857,16 @@ const M={"surfaces": [{"id": "interior", "label": "Квартира", "polygon":
   {"type":"cylinder","center":[28.111,45.9,1.5],"size":[1.36,1.71,0.115],"angle":0,"color":"#f4eee4","group":"bath","material":"ceramic","plan_id":"bath-toilet"},
   {"type":"box","center":[28.84,45.96,1.4],"size":[0.19,0.76,0.105],"angle":0,"color":"#f4eee4","group":"bath","material":"plain"},
   {"type":"box","center":[28.111,44.91,0.19],"size":[1.6,0.52,0.34],"angle":0,"color":"#fffaf3","group":"bath","material":"plain"},
-  {"type":"box","center":[25.189,43.985,0.166],"size":[3.25,6.436,0.332],"angle":0,"color":"#b4bcba","group":"bath","material":"ceramic"},
-  {"type":"box","center":[25.189,43.985,0.337],"size":[3.114,6.27,0.087],"angle":0,"color":"#514e49","group":"bath","material":"ceramic","plan_id":"bath-shower"},
+  {"type":"box","center":[25.189,43.985,0.166],"size":[3.25,6.436,0.332],"angle":0,"color":"#b4bcba","group":"bath","material":"ceramic","object":"shower_base"},
+  {"type":"box","center":[25.189,43.985,0.337],"size":[3.114,6.27,0.087],"angle":0,"color":"#514e49","group":"bath","material":"ceramic","plan_id":"bath-shower","object":"shower_base"},
   {"type":"box","center":[26.889,40.8,3.251],"size":[0.085,0.085,6.502],"angle":0,"color":"#303c46","group":"bath","material":"metal"},
   {"type":"box","center":[26.889,44.05,3.251],"size":[0.085,0.085,6.502],"angle":0,"color":"#303c46","group":"bath","material":"metal"},
   {"type":"box","center":[26.889,47.15,3.251],"size":[0.085,0.085,6.502],"angle":0,"color":"#303c46","group":"bath","material":"metal"},
   {"type":"box","center":[26.889,43.975,6.501],"size":[0.087,6.437,0.087],"angle":0,"color":"#303c46","group":"bath","material":"metal"},
-  {"type":"box","center":[26.889,43.975,0.204],"size":[0.164,6.437,0.408],"angle":0,"color":"#f4eee4","group":"bath","material":"ceramic"},
+  {"type":"box","center":[26.889,43.975,0.204],"size":[0.164,6.437,0.408],"angle":0,"color":"#f4eee4","group":"bath","material":"ceramic","object":"shower_base"},
   {"type":"box","center":[25.09,46.54,6.531],"size":[0.082,1.22,0.082],"angle":0,"color":"#b4c3c9","group":"bath","material":"metal"},
   {"type":"cylinder","center":[25.09,45.98,6.436],"size":[0.698,0.698,0.15],"angle":0,"color":"#b4c3c9","group":"bath","material":"metal"},
-  {"type":"cylinder","center":[25.16,45.84,0.397],"size":[0.333,0.333,0.041],"angle":0,"color":"#b4c3c9","group":"bath","material":"metal"},
+  {"type":"cylinder","center":[25.16,45.84,0.397],"size":[0.333,0.333,0.041],"angle":0,"color":"#b4c3c9","group":"bath","material":"metal","object":"shower_base"},
   {"type":"box","center":[24.18,47.04,4.32],"size":[0.11,0.18,0.79],"angle":0,"color":"#b4c3c9","group":"bath","material":"metal"},
   {"type":"cylinder","center":[24.18,46.94,4.76],"size":[0.34,0.21,0.35],"angle":0,"color":"#b4c3c9","group":"bath","material":"metal"},
   {"type":"box","center":[23.74,43.12,3.59],"size":[0.34,1.37,0.075],"angle":0,"color":"#f4eee4","group":"bath","material":"plain"},
@@ -2488,7 +2521,7 @@ function geometry(walk,furnished){
    if(walk&&closetOpen)continue;
   }else if(!furnished&&!['balcony_floor','patio_fence'].includes(o.object))continue;
   if(o.object==='odk_island'&&!includeIsland)continue;
-  const [x,y,z]=o.center,[w,d,h]=o.size,mt=o.mirror?20+o.mirror:{wood:2,metal:4,screen:9,fabric:10,light:7,marble:13}[o.material]||0;
+  const [x,y,z]=o.center,[w,d,h]=o.size,mt=o.mirror?20+o.mirror:{wood:2,metal:4,screen:9,fabric:10,light:7,marble:13,cane:15}[o.material]||0;
   if(o.type==='mesh'){
    const col=rgb(o.color),points=o.vertices.map(v=>add(v,[x,y,0]));
    for(const [a,b,c,d] of o.faces){
@@ -2573,6 +2606,12 @@ void main(){
   color*=1.+(h21(floor(p))-.5)*.105-.085*grid(p)+.021*sin(p.y*77.+sin(p.x*6.+p.y*2.5)*2.3);
  }else if(m==2){
   color*=.988+.032*sin(uv.y*91.+2.1*sin(uv.x*3.9+uv.y*7.));
+ }else if(m==15){
+  vec2 weave=vec2(dot(v.xy,vec2(n.y,-n.x)),v.z)*19.;
+  float hole=length(fract(weave)-.5);
+  float pattern=smoothstep(.26,.38,hole);
+  float fade=1.-smoothstep(.2,.85,length(fwidth(weave)));
+  color*=mix(.80,.43+.64*pattern-.14*grid(weave),fade);
  }else if(m==3&&abs(n.z)<.8){
   vec2 p=uv/vec2(.76,.246);p.x+=mod(floor(p.y),2.)*.5;
   color*=.99+(h21(floor(p))-.5)*.25;
@@ -2727,8 +2766,10 @@ const tableLimit=.65/.3048;
 const tables=F.filter(o=>o.object&&(o.plan_id==='lack'||o.plan_id?.endsWith('-table'))&&
  o.center[2]+o.size[2]/2<=tableLimit);
 const tableParts=new Set(tables.map(o=>o.object));
+const shower=new Uint8Array(cells);
 const upholstery=new Uint8Array(cells);
 function walkableSlope(i,j){
+ if(shower[i]&&shower[j])return true;
  if(upholstery[i]&&upholstery[j])return Math.abs(tops[i]-tops[j])<.36;
  return cushion[i]&&cushion[j]&&Math.abs(tops[i]-tops[j])<.48;
 }
@@ -2740,14 +2781,15 @@ for(const item of F){
  if(top<.16||bottom>8)continue;
  const a=(Math.abs(w*Math.cos(t))+Math.abs(h*Math.sin(t)))/2,b=d/2;
  const soft=item.group==='living'&&item.material==='fabric'&&top<=2.8;
- const platform=soft||item.object==='pacifica'||onBed(item)||tableParts.has(item.object);
+ const platform=item.object==='shower_base'||soft||item.object==='pacifica'||onBed(item)||tableParts.has(item.object);
  block(x,y,Math.hypot(a,b)+radius,q=>{
   const [u,v]=rot(sub(q,[x,y]),-rad(angle));
   if(type==='cylinder'||type==='mesh')return (u/(a+radius))**2+(v/(b+radius))**2<1;
-  const clearance=platform && bottom>1.4 ? .08 : radius;
+  const clearance=item.object==='shower_base'?.025:platform && bottom>1.4 ? .08 : radius;
   return Math.hypot(Math.max(0,Math.abs(u)-a),Math.max(0,Math.abs(v)-b))<clearance;
  },k=>{
   if(platform){
+   if(item.object==='shower_base')shower[k]=1;
    if(top>=tops[k]){tops[k]=top;upholstery[k]=+(soft||onBed(item))}
   }
   else if(bottom<poses[1]+.04)solid[k]=1;
@@ -2864,6 +2906,157 @@ function placeBones(targets){
 }
 const furnitureCount=F.length;
 
+// Dog-local coordinates in feet. +Y points towards the nose, Z up.
+// A fixed seed keeps each lock attached to the same patch through pose changes.
+function dogVertices(detail=false,stance=pose){
+ const height=detail?poses[stance]:eye,head=height+(detail?0:bob);
+ const rest=clamp((poses[0]-height)/(poses[0]-poses[2]),0,1);
+ const rear=clamp((height-poses[1])/(poses[3]-poses[1]),0,1);
+ const sit=stance===1?clamp((height-poses[0])/(poses[1]-poses[0]),0,1):0;
+ const stride=detail?0:Math.sin(phase)*Math.min(1,Math.abs(bob)*50);
+ const jumping=!detail&&vz!==0;
+ const key=[detail,head,rest,rear,sit,stride,jumping].join('/');
+ if(dogVertices.key===key)return dogVertices.mesh;
+ let seed=97,k=0;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const white=[1,.985,.958],cream=[.955,.91,.85],tan=[.77,.63,.55],brown=[.48,.346,.29];
+ const lip=[.39,.22,.22],dark=[.136,.083,.11],rose=[.62,.37,.35];
+ const mesh=dogVertices.buffer??=new Float32Array(4800000);
+ function vertex(x,y,h,nx,ny,nz,col,tone){
+  mesh[k++]=x;mesh[k++]=y;mesh[k++]=h;
+  mesh[k++]=nx;mesh[k++]=ny;mesh[k++]=nz;
+  mesh[k++]=col[0]*tone;mesh[k++]=col[1]*tone;mesh[k++]=col[2]*tone;mesh[k++]=0;
+ }
+ // Irregular chestnut patches over a dilute merle saddle.
+ function saddle(x,y,h){
+  const t=8*y+Math.sin(12*h+4*x)+.5*Math.sin(22*y-11*x);
+  const wave=Math.sin(t)+.73*Math.sin(13*x-9*h)+.38*Math.sin(23*h+t)+.19*Math.cos(34*y);
+  return wave>1.59?brown:wave>.52?tan:wave>-.65?[.87,.80,.75]:white;
+ }
+ function oval(x,y,h,w,d,r,col,angle=0,locks=0,length=0,taper=0){
+  const c=Math.cos(angle),s=Math.sin(angle),N=detail?24:12,L=N/2;
+  const paint=typeof col==='function';
+  function point(i,j,l,hair){
+   const u=x+i*w*(1+taper*l),v=y+c*j*d-s*l*r,q=h+s*j*d+c*l*r;
+   let nx=i/w,ny=c*j/d-s*l/r,nz=s*j/d+c*l/r;
+   const f=1/Math.sqrt(nx*nx+ny*ny+nz*nz);
+   nx*=f;ny*=f;nz*=f;
+   const dye=paint?col(u,v,q):col;
+   if(!hair){vertex(u,v,q,nx,ny,nz,dye,1);return}
+   // Tapered, swept guard hairs. Wide undercoat and fine overcoat.
+   const size=length*(.42+.48*rand()),width=(.014+rand()*.035)*(detail?.32:.72)*Math.min(1,length*6);
+   const shade=.91+rand()*.115,drift=(rand()-.5)*.34;
+   const a=rand()*tau,dx=width*Math.cos(a),dy=width*Math.sin(a);
+   const dz=width*(rand()-.5);
+   const X=size*(nx*.55+drift),Y=size*(ny*.47-.36),Z=size*(nz*.55-.67+drift);
+   const root=sign=>vertex(u+sign*dx,v+sign*dy,q+sign*dz,nx,ny,nz,dye,shade);
+   if(detail){
+    // The strand lifts off the undercoat before bending under its own weight.
+    const mid=sign=>vertex(u+X*.49+size*.085*nx+sign*.48*dx,
+       v+Y*.49+size*.085*ny+sign*.48*dy,Math.max(.01,q+Z*.49+size*.115+sign*.48*dz),
+       nx,ny,nz,dye,shade+.032);
+    root(-1);root(1);mid(-1);mid(-1);root(1);mid(1);
+    mid(-1);mid(1);
+   }else{root(-1);root(1)}
+   vertex(u+X,v+Y,Math.max(.01,q+Z),nx,ny,nz,dye,shade+.071);
+  }
+  for(const [i,j,l] of dogSphere(N,L))point(i,j,l,false);
+  for(let m=0;m<locks*(detail?4:1);m++){
+   const a=tau*rand(),l=2*rand()-1,b=Math.sqrt(1-l*l);
+   point(b*Math.cos(a),b*Math.sin(a),l,true);
+  }
+ }
+ function limb(x,y,h,Y,H,width,color,locks=0,length=.17){
+  oval(x,(y+Y)/2,(h+H)/2,width,Math.hypot(H-h,Y-y)/2+width*.52,width,color,Math.atan2(H-h,Y-y),locks,length);
+ }
+ const hip=-1.87+1.25*rear+.57*sit,H=1.18-.77*rest-.72*sit;
+ const chest=-.51+.28*rear,C=1.19-.78*rest+1.22*rear+.16*sit;
+ limb(0,hip,H,chest,C,.466,saddle,950,.21);
+ oval(0,hip,H,.468,.52,.46,saddle,0,460,.25);
+ oval(0,chest,C,.485,.56,.55,white,0,620,.26);
+ limb(0,chest,C,-.16,head-.13,.403,white,490,.23);
+ oval(0,-.24,head-.24,.469,.391,.432,white,0,610,.28);
+ for(const side of [-1,1]){
+  const x=side*.257,gait=stride*side;
+  const foot=.094+(jumping?.16:0);
+  const front=chest+.08+.85*rest+.56*rear+.22*gait;
+  const top=foot+rear*2.49+Math.max(0,gait)*.14;
+  const elbow=chest-.1+.1*rest+.25*rear;
+  limb(x,chest,C,elbow,(C+top)*.5,.146,white,90);
+  limb(x,elbow,(C+top)*.5,front,top,.087,white,75,.14);
+  const back=hip-.08+.52*sit-.13*rest-.21*gait,B=foot+Math.max(0,-gait)*.14;
+  const knee=hip+.26+.16*sit,hock=hip-.125+.26*sit;
+  oval(x,hip+.04,H-.08,.237,.36,.382,saddle,0,290,.23);
+  limb(x,hip,H,knee,H*.66,.19,cream,90);
+  limb(x,knee,H*.66,hock,H*.31,.113,cream,70);
+  limb(x,hock,H*.31,back,B,.083,white,52,.11);
+  for(const [Y,Q] of [[front,top],[back,B]]){
+   oval(x,Y+.046,Q,.105,.152,.084,white,0,54,.06);
+   for(let j=-1;j<=1;j++)oval(x+.064*j,Y+.15-.023*Math.abs(j),Q-.021,.047,.082,.053,cream);
+  }
+ }
+ // Plume curves out to the side while resting.
+ for(let i=0;i<6;i++){
+  const t=i/5,r=.133+.099*Math.sin(t*2.85);
+  oval((.19+.83*(rest+sit))*t*t,hip-.27-t*(1.16-.58*(rest+sit)),
+       .232+(H-.24)*(1-t)**2+.1*Math.sin(t*3),r,.249,r,i<2?saddle:white,.55*(1-t),170,.21);
+ }
+ // Cheeks, forehead, feathered ears. Her right ear is darker.
+ oval(0,0,head,.328,.331,.311,white,0,580,.087);
+ oval(0,-.078,head+.213,.247,.242,.115,white,0,290,.15);
+ for(const side of [-1,1]){
+  oval(side*.198,.043,head-.104,.153,.212,.18,white,0,125,.138);
+  oval(side*.316,-.067,head+.047,.136,.159,.235,side===1?saddle:cream,-.44,240,.143,.29);
+  oval(side*.367,-.012,head+.106,.097,.129,.122,side===1?tan:white,-.58,96,.096);
+  oval(side*.39,-.081,head-.04,.084,.127,.165,side===1?tan:cream,-.39,160,.151,.43);
+  // Rose eyelids and a pale iris with a dark limbal ring.
+  const x=.153*side;
+  oval(x,.281,head+.005,.064,.028,.037,[.86,.654,.599]);
+  oval(x,.296,head+.005,.053,.019,.026,lip);
+  oval(x,.305,head+.004,.033,.018,.026,[.69,.832,.924]);
+  oval(x+side*.003,.318,head+.004,.017,.01,.020,dark);
+  oval(x-.009,.328,head+.015,.008,.004,.008,white);
+  oval(side*.147,.218,head+.078,.108,.066,.052,white,0,35,.043);
+ }
+ // Tapering nasal bridge, split upper lip and chin.
+ oval(0,.338,head-.101,.134,.224,.115,white,-.30);
+ oval(0,.397,head-.233,.13,.174,.055,cream);
+ oval(0,.41,head-.211,.154,.174,.029,lip);
+ for(const side of [-1,1]){
+  oval(side*.066,.432,head-.145,.105,.173,.098,white,-.12,46,.029);
+  for(let i=0;i<3;i++){
+   const x=.157*side,y=.46-i*.037,q=head-.158+.017*i;
+   oval(x,y,q,.007,.008,.005,tan);
+   vertex(x,y,q,0,0,1,white,1);vertex(x,y,q+.004,0,0,1,white,1);
+   vertex(x+side*(.176+.018*i),y+.06,q-.053+.023*i,0,0,1,white,1);
+  }
+ }
+ oval(0,.576,head-.134,.097,.068,.073,rose,0,0,0,.21);
+ for(const side of [-1,1]){
+  oval(side*.052,.627,head-.14,.026,.013,.018,lip,.25);
+  oval(side*.048,.636,head-.144,.016,.007,.011,[.245,.105,.112]);
+ }
+ oval(0,.617,head-.187,.004,.009,.023,lip,.41);
+ oval(-.027,.629,head-.096,.028,.005,.005,[.875,.639,.609]);
+ if(k>mesh.length)throw Error('Dog mesh capacity exceeded');
+ dogVertices.key=key;
+ return dogVertices.mesh=mesh.subarray(0,k);
+}
+const dogSpheres=new Map();
+function dogSphere(n,l){
+ if(!dogSpheres.has(n)){
+  const vertices=[];
+  for(let i=0;i<n;i++)for(let j=0;j<l;j++){
+   for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+    const a=tau*(i+u)/n,b=Math.PI*((j+v)/l-.5);
+    vertices.push([Math.cos(a)*Math.cos(b),Math.sin(a)*Math.cos(b),Math.sin(b)]);
+   }
+  }
+  dogSpheres.set(n,vertices);
+ }
+ return dogSpheres.get(n);
+}
+
 // One plane per mirror orientation. The two vanity panes share a view.
 const planes=[];
 for(const o of F.filter(o=>o.mirror)){
@@ -2889,18 +3082,8 @@ function reflectedView(cam,{n,d,bounds}){
          forward:flip(cam.forward),clip:[...n,-d-.006]};
 }
 
-// Unit ellipsoid triangles shared by all body parts.
-const sphere=[];
-for(let i=0;i<12;i++)for(let j=0;j<8;j++){
- for(const [u,v] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]){
-  const a=tau*(i+u)/12,b=Math.PI*((j+v)/8-.5);
-  sphere.push([Math.cos(a)*Math.cos(b),Math.sin(a)*Math.cos(b),Math.sin(b)]);
- }
-}
-const dogBuffer=new Float32Array(64*sphere.length*10);
-// Local X points to Umka's right, Y towards the nose, Z up from her paws.
-function dogVertices(){
- let k=0;
+const reflectedDog=new Float32Array(800000);
+function reflectedVertices(){
  const a=pose===3?braceYaw:yaw,cs=Math.cos(a),sn=Math.sin(a);
  // The movement collider is shorter than the muzzle. Keep the reflected
  // dog behind the glass even when the player presses up against it.
@@ -2910,60 +3093,20 @@ function dogVertices(){
   if(gap<0||gap>=.73||!bounds.some(([c,r])=>len(sub(head,c))<r+.73))continue;
   base=add(base,mul(n.slice(0,2),(.73-gap)/(1-n[2]*n[2])));
  }
- const white=[1,.98,.94],cream=[.92,.86,.78],tan=[.76,.61,.50],brown=[.54,.39,.32],dark=[.17,.12,.13];
- function oval(x,y,h,w,d,r,col,angle=0){
-  const c=Math.cos(angle),s=Math.sin(angle);
-  for(const [i,j,l] of sphere){
-   const u=x+i*w,v=y+c*j*d-s*l*r;
-   const nx=i/w,ny=c*j/d-s*l/r,nz=s*j/d+c*l/r,f=1/Math.hypot(nx,ny,nz);
-   dogBuffer[k++]=base[0]+cs*u+sn*v;dogBuffer[k++]=base[1]+sn*u-cs*v;
-   dogBuffer[k++]=z+h+s*j*d+c*l*r;
-   dogBuffer[k++]=(cs*nx+sn*ny)*f;dogBuffer[k++]=(sn*nx-cs*ny)*f;dogBuffer[k++]=nz*f;
-   dogBuffer[k++]=col[0];dogBuffer[k++]=col[1];dogBuffer[k++]=col[2];dogBuffer[k++]=0;
+ const local=dogVertices();
+ if(local.length>reflectedDog.length)throw Error('Reflection mesh capacity exceeded');
+ reflectedDog.set(local);
+ for(let i=0;i<local.length;i+=10){
+  for(const j of [i,i+3]){
+   reflectedDog[j]=cs*local[j]+sn*local[j+1];
+   reflectedDog[j+1]=sn*local[j]-cs*local[j+1];
   }
+  reflectedDog[i]+=base[0];reflectedDog[i+1]+=base[1];reflectedDog[i+2]+=z;
  }
- function limb(y,h,Y,H,x,width,color){
-  oval(x,(y+Y)/2,(h+H)/2,width,Math.hypot(H-h,Y-y)/2+width*.55,width,color,Math.atan2(H-h,Y-y));
- }
- const rest=clamp((poses[0]-eye)/(poses[0]-poses[2]),0,1);
- const rear=clamp((eye-poses[1])/(poses[3]-poses[1]),0,1);
- const sit=pose===1?clamp((eye-poses[0])/(poses[1]-poses[0]),0,1):0;
- const hip=-1.67+1.1*rear+.63*sit,H=1.16-.77*rest-.72*sit;
- const chest=-.44+.19*rear,C=1.22-.8*rest+1.14*rear+.16*sit;
- const head=eye+bob;
- limb(hip,H,chest,C,0,.46,tan);
- oval(0,chest,C,.47,.52,.58,white);
- limb(chest,C,-.13,head-.15,0,.38,white);
- for(const side of [-1,1]){
-  oval(side*.31,hip,H,.24,.38,.42,side<0?brown:cream);
-  const gait=Math.sin(phase)*side*Math.min(1,Math.abs(bob)*45);
-  for(const front of [true,false]){
-   const y=front?chest:hip,h=front?C:H;
-   const Y=y+(front?.85*rest+.74*rear:.28*sit-.32*rest)+(front?1:-1)*gait*.17;
-   const foot=.11+(front?rear*2.43:0)+(vz!==0?.17:0);
-   limb(y,h,Y,foot,side*.264,.116,front?white:cream);
-   oval(side*.264,Y+.07,foot,.132,.19,.105,white);
-  }
- }
- limb(hip-.23,H,hip-.82,.42,0,.2,cream);
- limb(hip-.82,.42,hip-1.38,.21,.11,.19,white);
- oval(0,0,head-.035,.376,.355,.38,white);
- for(const side of [-1,1]){
-  oval(side*.34,-.074,head+.02,.173,.19,.276,side<0?tan:cream,-.4);
-  oval(side*.41,-.055,head-.08,.093,.138,.21,side<0?brown:white,-.36);
-  oval(side*.17,.30,head+.004,.066,.042,.061,brown);
-  oval(side*.17,.333,head+.006,.05,.025,.046,[.53,.74,.84]);
-  oval(side*.17,.35,head+.006,.027,.014,.036,dark);
-  oval(side*.159,.363,head+.023,.009,.006,.01,white);
- }
- oval(0,.33,head-.127,.207,.24,.145,cream);
- oval(0,.38,head-.109,.191,.216,.123,white);
- oval(0,.567,head-.086,.114,.077,.079,[.59,.35,.32]);
- for(const side of [-1,1])oval(side*.051,.632,head-.094,.022,.013,.018,dark);
- return dogBuffer.subarray(0,k);
+ return reflectedDog.subarray(0,local.length);
 }
 function mirrorPass(gl,pg,loc,xyz,buf){
- const w=448,h=288,target=gl.createFramebuffer(),texture=gl.createTexture(),depth=gl.createRenderbuffer();
+ const w=672,h=432,target=gl.createFramebuffer(),texture=gl.createTexture(),depth=gl.createRenderbuffer();
  gl.activeTexture(gl.TEXTURE2);
  gl.bindTexture(gl.TEXTURE_2D_ARRAY,texture);
  gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1,gl.RGBA8,w,h,4);
@@ -2988,7 +3131,7 @@ function mirrorPass(gl,pg,loc,xyz,buf){
    const view=reflectedView(cam,plane);
    if(!view)return;
    if(!vertices){
-    vertices=dogVertices();
+    vertices=reflectedVertices();
     gl.bindBuffer(gl.ARRAY_BUFFER,dog);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.DYNAMIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER,buf);
     gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,w,h);
@@ -3004,6 +3147,91 @@ function mirrorPass(gl,pg,loc,xyz,buf){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D_ARRAY,texture);
   gl.uniform1i(loc('visibleMirrors'),mask);gl.uniform2f(loc('resolution'),W,H);
  };
+}
+
+// An isolated WebGL canvas keeps the in-game camera and mirror state intact.
+function setupPortrait(){
+ // Short tufts at the edge of the first-person muzzle.
+ let paths='';
+ for(let i=0;i<282;i++){
+  const t=(i+.5)/141-1,x=150+92*t,y=49+33*Math.pow(Math.abs(t),3.8)+1.4*Math.sin(i*18.39);
+  const dx=t*(4+2*Math.cos(i*25.7)),dy=2.1+2.2*Math.sin(i*12.33);
+  paths+='M'+x.toFixed(1)+' '+(y+10).toFixed(1)+'q'+dx.toFixed(1)+' -9 '+(dx*1.14).toFixed(1)+' -'+(dy+10).toFixed(1);
+ }
+ $('guardHair').innerHTML='<path stroke="#fffaf5" stroke-width=".72" opacity=".72" d="'+paths+'"/>';
+ const panel=$('portrait'),view=$('dogView');
+ let gl,program,angle,elevation,zoom,drag,count,stance;
+ function init(){
+  gl=view.getContext('webgl2',{antialias:true,alpha:true});
+  program=gl.createProgram();
+  function compile(type,source){
+   const shader=gl.createShader(type);
+   gl.shaderSource(shader,source);gl.compileShader(shader);
+   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+   gl.attachShader(program,shader);
+  }
+  compile(gl.VERTEX_SHADER,vertexSource);
+  compile(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;
+in vec3 n,c,v;
+uniform vec3 origin;
+out vec4 frag;
+void main(){
+ vec3 normal=normalize(n),eye=normalize(origin-v);
+ float rim=pow(1.-abs(dot(eye,normal)),3.);
+ float key=dot(normal,normalize(vec3(.43,.66,.72)));
+ vec3 light=vec3(.741,.751,.78)+vec3(.257,.235,.20)*key+vec3(.18,.17,.15)*rim;
+ float ao=smoothstep(0.,.20,v.z);
+ frag=vec4(c*light*(.77+.23*ao),1.);
+}`);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  [3,3,3].forEach((size,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,40,i*12)});
+ }
+ function paint(){
+  if(!panel.open)return;
+  const ratio=view.clientWidth/view.clientHeight,scale=Math.min(2,devicePixelRatio);
+  view.width=Math.round(view.clientWidth*scale);view.height=Math.round(view.clientHeight*scale);
+  gl.viewport(0,0,view.width,view.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const s=Math.sin(angle),c=Math.cos(angle),t=Math.sin(elevation),b=Math.cos(elevation);
+  const axis=[s*b,c*b,t],target=zoom?[0,.08,poses[stance]-.11]:[0,[-1.16,-.76,-1.15,-.38][stance],[1.08,1.16,.58,1.88][stance]];
+  const range=zoom?1.31:[3.27,3.35,2.9,5.12][stance];
+  const width=zoom?1.88:2.56+1.98*Math.abs(s);
+  const f=16.6/Math.max(range,width/ratio);
+  const loc=name=>gl.getUniformLocation(program,name);
+  gl.uniform1i(loc('mode'),1);gl.uniform2f(loc('scale'),f/ratio,f);
+  gl.uniform3fv(loc('origin'),add(target,mul(axis,8.5)));
+  gl.uniform3fv(loc('forward'),mul(axis,-1));gl.uniform3f(loc('side'),-c,s,0);
+  gl.uniform3f(loc('up'),-s*t,-c*t,b);
+  gl.drawArrays(gl.TRIANGLES,0,count);
+ }
+ $('profile').onclick=()=>{
+  stop();stance=pose;angle=.69;elevation=.22;zoom=false;
+  $('magnify').textContent='Приблизить';
+  if(!program)init();
+  const mesh=dogVertices(true,stance);count=mesh.length/10;
+  gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
+  panel.showModal();paint();
+ };
+ $('back').onclick=()=>panel.close();
+ view.onpointerdown=e=>{drag=e;view.setPointerCapture(e.pointerId)};
+ view.onpointermove=e=>{
+  if(e.pointerId!==drag?.pointerId)return;
+  angle+=(e.clientX-drag.clientX)*.011;
+  elevation=clamp(elevation+(e.clientY-drag.clientY)*.008,-.12,1.18);
+  drag=e;paint();
+ };
+ view.onlostpointercapture=()=>drag=null;
+ $('magnify').onclick=view.ondblclick=()=>{
+  zoom=!zoom;$('magnify').textContent=zoom?'Отдалить':'Приблизить';paint();
+ };
+ view.onkeydown=e=>{
+  if(e.key==='Enter')view.ondblclick();
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){angle+=e.key==='ArrowLeft'?-.21:.21;paint()}
+ };
+ window.addEventListener('resize',paint);
 }
 
 const $=id=>document.getElementById(id);
@@ -3087,7 +3315,7 @@ function nose(on){
 let z=0,vz=0,impulse=null,jumpTarget=null;
 const grounded=()=>vz===0&&z===tops[cell(p)];
 function jump(){
- if(!grounded()||$('info').open)return;
+ if(!grounded()||$('info').open||$('portrait').open)return;
  unlock();
  setPose(0);
  vz=14.2;
@@ -3182,7 +3410,7 @@ function draw(){
 }
 function tick(now){
  const dt=clamp((now-last)/1000,0,.06);last=now;
- if(!$('info').open){
+ if(!$('info').open&&!$('portrait').open){
   const has=k=>+keys.has(k);
   const turn=(has('KeyD')||has('ArrowRight'))-(has('KeyA')||has('ArrowLeft'));
   const x=joy[0],y=(has('KeyS')||has('ArrowDown'))-(has('KeyW')||has('ArrowUp'))+joy[1];
@@ -3224,7 +3452,7 @@ $('reset').onclick=()=>{reset();$('info').close()};
 window.onblur=stop;
 window.onresize=()=>dirty=true;
 window.onkeydown=e=>{
- if(e.metaKey||e.altKey||e.ctrlKey||$('info').open)return;
+ if(e.metaKey||e.altKey||e.ctrlKey||$('info').open||$('portrait').open)return;
  if(e.code==='Escape'){if(!e.repeat)$('help').click();return}
  if(!/^(Key[WASDN]|Arrow.+|Shift.+|Digit[1234]|Space)$/.test(e.code))return;
  e.preventDefault();
@@ -3262,7 +3490,7 @@ $('stick').onlostpointercapture=()=>{stick=null;joy=[0,0];$('stick').firstElemen
 canvas.onwebglcontextlost=e=>{e.preventDefault();stop()};
 canvas.onwebglcontextrestored=()=>{render=makeRenderer(canvas);dirty=true};
 try{
- render=makeRenderer(canvas);reset();draw();requestAnimationFrame(tick);
+ render=makeRenderer(canvas);reset();draw();setupPortrait();requestAnimationFrame(tick);
 }catch(error){
  $('notice').hidden=false;$('notice').textContent='Для игры нужен WebGL 2';
  console.error(error);
