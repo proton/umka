@@ -106,7 +106,7 @@ dialog button{width:100%;margin-top:8px}
 <dialog id="info"><h2>Умка дома</h2>
 <p>Гуляй по квартире или найди пять золотых косточек. Подойди поближе, чтобы забрать косточку. «Нюх» покажет дорогу к ближайшей.</p>
 <p><b>W / S</b> или ↑ ↓ — вперёд и назад. <b>A / D</b> или ← → — поворот влево и вправо. Shift — бежать. На телефоне двигайся джойстиком и тяни за экран, чтобы осмотреться.</p>
-<p><b>1</b> — встать, <b>2</b> — сесть, <b>3</b> — лечь. <b>4</b> — привстать на задние лапы у стены, стола или бортика ванны. Повернись к опоре. Ещё раз <b>4</b> — опуститься. При движении Умка сама встанет. <b>Пробел</b> — прыгнуть вперёд. Можно запрыгнуть на диван, кровать, папасан или низкий столик LACK. Со спинки дивана на лежанку можно перейти шагом. <b>N</b> — нюх.</p>
+<p><b>1</b> — встать, <b>2</b> — сесть, <b>3</b> — лечь. <b>4</b> — привстать на задние лапы у стены, стола или бортика ванны. Повернись к опоре. Ещё раз <b>4</b> — опуститься. Удерживай движение вперёд у стены, чтобы Умка привстала. Отпусти, чтобы она опустилась. <b>Пробел</b> — прыгнуть вперёд. Можно запрыгнуть на диван, кровать, папасан или низкий столик LACK. Со спинки дивана на лежанку можно перейти шагом. <b>N</b> — нюх.</p>
 <button id="resume">Продолжить</button><button id="sound" aria-pressed="true">Звук шагов · вкл</button><button id="reset">Начать заново</button></dialog>
 <script>
 'use strict';
@@ -2150,15 +2150,16 @@ function message(text){
  $('notice').hidden=false;
  timer=setTimeout(()=>$('notice').hidden=true,2600);
 }
-let braceYaw=0;
-function setPose(i){
+let braceYaw=0,autoBrace=false;
+function setPose(i,automatic=false){
  if(i===3){
   if(pose===3)i=0;
   else if(!canBrace(p,yaw,z)){
-   message(roof[cell(p)]<z+poses[3]+.08?'Сверху мало места':'Подойди ближе и повернись к опоре');
+   if(!automatic)message(roof[cell(p)]<z+poses[3]+.08?'Сверху мало места':'Подойди ближе и повернись к опоре');
    return;
   }else braceYaw=yaw;
  }
+ autoBrace=automatic&&i===3;
  pose=i;
  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
  dirty=true;
@@ -2275,14 +2276,23 @@ function tick(now){
   const x=joy[0],y=(has('KeyS')||has('ArrowDown'))-(has('KeyW')||has('ArrowUp'))+joy[1];
   if(turn){yaw+=dt*turn*2;dirty=true}
   const walking=Math.hypot(x,y)>.08;
-  if((walking&&pose!==0)||(pose===3&&Math.abs(yaw-braceYaw)>rad(65)))setPose(0);
+  const pushing=y<-.08&&Math.abs(x)<-y*.6;
+  if(pose===3){
+   if((autoBrace ? !pushing : walking)||Math.abs(yaw-braceYaw)>rad(65))setPose(0);
+  }else if(walking&&pose!==0)setPose(0);
   const targetLift=pose===1?rad(11):pose===3?rad(-14):0;
   if(eye!==poses[pose]||lift!==targetLift){
    const t=still?1:1-Math.exp(-dt*10);
    const ease=(v,target)=>Math.abs(target-v)<.001?target:v+(target-v)*t;
    eye=ease(eye,poses[pose]);lift=ease(lift,targetLift);dirty=true;
   }
-  const travel=physics(dt,x,y,walking,has('ShiftLeft')||has('ShiftRight'));
+  const running=has('ShiftLeft')||has('ShiftRight');
+  const trying=dt>0&&pushing&&pose===0&&grounded()&&Math.abs(eye-poses[0])<.16;
+  const travel=physics(dt,x,y,walking&&pose!==3,running);
+  // Ignore free walking and sliding along a wall. Keep the paws planted while pushing.
+  if(trying&&grounded()&&travel<dt*(running?8:4.1)*Math.min(1,-y)*.22){
+   setPose(3,true);
+  }
   phase+=travel*3.25;
   if(!still&&(travel||bob)){bob=travel?.033*Math.sin(phase):0;dirty=true}
   if(dirty)draw();
