@@ -3134,16 +3134,16 @@ const M={"surfaces": [{"id": "interior", "label": "Квартира", "polygon":
   {"type":"cylinder","center":[34.615,23.47,10.755],"size":[0.031,0.031,0.186],"angle":0.0,"color":"#1c2c3b","group":"dining","material":"metal","tilt":-168.6900675259794,"part":"ceiling-wire","object":"chimney-track"},
   {"type":"cylinder","center":[32.15,23.55,11.7625],"size":[0.017,0.017,2.225],"angle":0,"color":"#b4c3c9","group":"dining","material":"metal","object":"chimney-track"},
   {"type":"cylinder","center":[32.75,23.55,10.53],"size":[0.09,0.09,0.2],"angle":0,"color":"#1c2c3b","group":"dining","material":"metal","object":"chimney-track"},
-  {"type":"cylinder","center":[32.75,23.5997,10.277],"size":[0.23,0.23,0.37],"angle":90,"color":"#1c2c3b","group":"dining","material":"metal","tilt":16.04281826366305,"object":"chimney-track"},
-  {"type":"cylinder","center":[32.75,23.6605,10.0656],"size":[0.31,0.31,0.09],"angle":90,"color":"#b4c3c9","group":"dining","material":"metal","tilt":16.04281826366305,"object":"chimney-track"},
-  {"type":"cylinder","center":[32.75,23.6799,9.9983],"size":[0.37,0.37,0.06],"angle":90,"color":"#b4c3c9","group":"dining","material":"metal","tilt":16.04281826366305,"object":"chimney-track"},
-  {"type":"cylinder","center":[32.75,23.6909,9.9599],"size":[0.34,0.34,0.02],"angle":90,"color":"#fff2c5","group":"dining","material":"light","tilt":16.04281826366305,"object":"chimney-track"},
+  {"type":"cylinder","center":[32.75,23.6804,10.3259],"size":[0.23,0.23,0.37],"angle":90,"color":"#1c2c3b","group":"dining","material":"metal","tilt":46.40958140559668,"object":"chimney-track"},
+  {"type":"cylinder","center":[32.75,23.8397,10.1742],"size":[0.31,0.31,0.09],"angle":90,"color":"#b4c3c9","group":"dining","material":"metal","tilt":46.40958140559668,"object":"chimney-track"},
+  {"type":"cylinder","center":[32.75,23.8904,10.1259],"size":[0.37,0.37,0.06],"angle":90,"color":"#b4c3c9","group":"dining","material":"metal","tilt":46.40958140559668,"object":"chimney-track"},
+  {"type":"cylinder","center":[32.75,23.9411,10.0777],"size":[0.34,0.34,0.08],"angle":90,"color":"#fff2c5","group":"dining","material":"light","tilt":46.40958140559668,"object":"chimney-track"},
   {"type":"cylinder","center":[35.59,23.55,11.7625],"size":[0.017,0.017,2.225],"angle":0,"color":"#b4c3c9","group":"dining","material":"metal","object":"chimney-track"},
   {"type":"cylinder","center":[34.99,23.55,10.53],"size":[0.09,0.09,0.2],"angle":0,"color":"#1c2c3b","group":"dining","material":"metal","object":"chimney-track"},
-  {"type":"cylinder","center":[34.99,23.5997,10.277],"size":[0.23,0.23,0.37],"angle":90,"color":"#1c2c3b","group":"dining","material":"metal","tilt":16.04281826366305,"object":"chimney-track"},
-  {"type":"cylinder","center":[34.99,23.6605,10.0656],"size":[0.31,0.31,0.09],"angle":90,"color":"#b4c3c9","group":"dining","material":"metal","tilt":16.04281826366305,"object":"chimney-track"},
-  {"type":"cylinder","center":[34.99,23.6799,9.9983],"size":[0.37,0.37,0.06],"angle":90,"color":"#b4c3c9","group":"dining","material":"metal","tilt":16.04281826366305,"object":"chimney-track"},
-  {"type":"cylinder","center":[34.99,23.6909,9.9599],"size":[0.34,0.34,0.02],"angle":90,"color":"#fff2c5","group":"dining","material":"light","tilt":16.04281826366305,"object":"chimney-track"},
+  {"type":"cylinder","center":[34.99,23.6804,10.3259],"size":[0.23,0.23,0.37],"angle":90,"color":"#1c2c3b","group":"dining","material":"metal","tilt":46.40958140559668,"object":"chimney-track"},
+  {"type":"cylinder","center":[34.99,23.8397,10.1742],"size":[0.31,0.31,0.09],"angle":90,"color":"#b4c3c9","group":"dining","material":"metal","tilt":46.40958140559668,"object":"chimney-track"},
+  {"type":"cylinder","center":[34.99,23.8904,10.1259],"size":[0.37,0.37,0.06],"angle":90,"color":"#b4c3c9","group":"dining","material":"metal","tilt":46.40958140559668,"object":"chimney-track"},
+  {"type":"cylinder","center":[34.99,23.9411,10.0777],"size":[0.34,0.34,0.08],"angle":90,"color":"#fff2c5","group":"dining","material":"light","tilt":46.40958140559668,"object":"chimney-track"},
   {"type":"box","center":[31.49,25.3792,1.94],"size":[0.43,0.19,3.1],"angle":0,"color":"#f4eee4","group":"dining","material":"plain"},
   {"type":"box","center":[31.358,25.2762,1.88],"size":[0.031,0.026,2.61],"angle":0,"color":"#fffaf3","group":"dining","material":"plain"},
   {"type":"box","center":[31.424,25.2762,1.88],"size":[0.031,0.026,2.61],"angle":0,"color":"#fffaf3","group":"dining","material":"plain"},
@@ -7241,9 +7241,9 @@ function geometry(walk,furnished,shadowOnly=false){
   if(w===partition){
    const y=w.a[1],ext=w.thickness*.415;
    for(const [l,r] of [[w.b[0]-ext,fx-opening/2],[fx+opening/2,w.a[0]+ext]])
-    box((l+r)/2,y,0,r-l,w.thickness,wh,pearl,0,0,walk?null:'#414d4d');
+    box((l+r)/2,y,0,r-l,w.thickness,lintel,pearl);
    box(fx,y,0,opening,w.thickness,sill,pearl);
-   box(fx,y,lintel,opening,w.thickness,wh-lintel,pearl,0,0,walk?null:'#414d4d');
+   box((w.a[0]+w.b[0])/2,y,lintel,w.a[0]-w.b[0]+2*ext,w.thickness,wh-lintel,pearl,0,0,walk?null:'#414d4d');
    continue;
   }
   const brick=['wall_01','wall_06','wall_07','wall_08','wall_05','wall_13'].includes(w.id);
@@ -7589,7 +7589,8 @@ function geometry(walk,furnished,shadowOnly=false){
    opaque??=data.length/10;
   }
   const begin=data.length;
-  const [x,y,z]=o.center,[w,d,h]=o.size,mt=o.mirror?20+o.mirror:{wood:2,metal:4,screen:9,fabric:10,light:7,marble:13,cane:15,coir:16,quilt:17,clear:19}[o.material]||0;
+  const lens=o.object==='chimney-track'&&o.material==='light';
+  const [x,y,z]=o.center,[w,d,h]=o.size,mt=lens?-1:o.mirror?20+o.mirror:{wood:2,metal:4,screen:9,fabric:10,light:7,marble:13,cane:15,coir:16,quilt:17,clear:19}[o.material]||0;
   if(o.type==='mesh'){
    const col=rgb(o.color),points=o.vertices.map(v=>add(v,[x,y,0]));
    for(const [a,b,c,d] of o.faces){
@@ -7651,7 +7652,7 @@ uniform vec3 origin,side,up,forward,solar;
 uniform vec2 scale;uniform highp int mode;
 out vec3 v,n,c;out vec3 shadow;flat out highp int m;
 void main(){
- v=pos;n=norm;c=col;m=int(type+.5);
+ v=pos;n=norm;c=col;m=int(round(type));
  vec3 cs=pos-origin;float d=dot(cs,forward);
  vec2 q=vec2(dot(cs,side),dot(cs,up))*scale;
  vec3 across=normalize(vec3(-solar.y,solar.x,0.));
@@ -7668,6 +7669,9 @@ in vec3 v,n,c,shadow;flat in highp int m;
 uniform vec3 origin,solar;
 uniform vec4 lamps[16];
 uniform int lampCount;
+uniform vec4 spotRail; // centre of lenses and half-spacing
+uniform vec2 spotAxis;
+uniform float spotPower,spotWall;
 uniform bool distantView;
 uniform highp int mode;
 uniform sampler2DShadow sun;
@@ -7773,6 +7777,7 @@ void main(){
   color=mix(color,vec3(.89,.91,.91),.27+.09*grid(uv/vec2(1.36,1.82)));
   frag=vec4(color*mix(vec3(.16,.21,.33),vec3(1.),smoothstep(-.10,.18,solar.z)),1.);return;
  }else if(m==10){color*=.99+.02*h21(floor(uv*57.));}
+ if(m==-1){frag=vec4(mix(vec3(.22,.21,.20),c,sqrt(spotPower)),1.);return;}
  if(m==7){frag=vec4(c,1.);return;}
  // At overview scale a single hardware-filtered lookup covers the projected detail.
  float lit=0.;
@@ -7794,6 +7799,22 @@ void main(){
   vec3 delta=lamps[i].xyz-v;
   float power=lamps[i].w*(1.-smoothstep(1.,10.,length(delta)));
   diffuse+=vec3(1.,.79,.53)*power*(.36+.49*max(dot(n,normalize(delta)),0.));
+ }
+ // Two soft cones. Stop at the partition so light cannot reach the bedroom.
+ if(spotPower>0. && v.y>spotRail.y && v.y<=spotWall+.01 && abs(v.x-spotRail.x)<7.){
+  vec3 ray=v-spotRail.xyz;
+  ray.x=abs(ray.x)-spotRail.w;
+  // Compress the projection vertically on the cutaway wall.
+  if(mode==0)ray.z=v.z*3.-spotRail.z;
+  float axial=dot(ray.yz,spotAxis);
+  if(axial>0.){
+   float vertical=dot(ray.yz,vec2(-spotAxis.y,spotAxis.x));
+   vec2 dx=vec2(ray.x,ray.x+2.*spotRail.w);
+   vec2 r2=(dx*dx+vertical*vertical)/(axial*axial);
+   vec2 falloff=.72*exp(-r2*5.)+.35*exp(-r2*.95);
+   float wash=dot(falloff,vec2(1.))*15./(9.+axial*axial);
+   diffuse+=vec3(1.,.81,.62)*spotPower*wash*(.24+.60*max(0.,-dot(n.yz,spotAxis)));
+  }
  }
  vec3 result=color*diffuse;
  if(m==4||m==9){
@@ -7880,10 +7901,19 @@ function makeRenderer(canvas){
   shadowVerts=walk?null:geometry(true,furniture,true).verts;
   stamp=-1;cache=key;
  }
+ const lenses=F.filter(o=>o.object==='chimney-track'&&o.material==='light');
+ const partition=M.walls.find(o=>o.id==='wall_21');
+ if(lenses.length===2){
+  const [a,b]=lenses,tilt=rad(a.tilt);
+  gl.uniform4f(loc('spotRail'),...avg(a.center,b.center),Math.abs(a.center[0]-b.center[0])/2);
+  gl.uniform2f(loc('spotAxis'),Math.sin(tilt),-Math.cos(tilt));
+  gl.uniform1f(loc('spotWall'),partition.a[1]-partition.thickness/2);
+ }
  function render(cam,furniture){
   const {walk,right,up,forward,origin,scale}=cam;load(walk,furniture);updateSun(cam);
   const lamps=cam.lamps??(solar[2]<.12?[[31,6,8,.65],[25,21,8,.64],[31,34,8,.74],[10,41,8,.7],[18,38,7,.66]]:[]);
   gl.uniform1i(loc('distantView'),!walk&&canvas.clientHeight*scale[1]/2<36?1:0);
+  gl.uniform1f(loc('spotPower'),lenses.length===2?clamp(cam.chimney??1,0,1):0);
   gl.uniform1i(loc('lampCount'),Math.min(lamps.length,16));
   if(lamps.length)gl.uniform4fv(loc('lamps[0]'),lamps.slice(0,16).flat());
   // Update small moving props before drawing both mirrors and the main view.
