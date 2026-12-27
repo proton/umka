@@ -7589,8 +7589,8 @@ function geometry(walk,furnished,shadowOnly=false){
    opaque??=data.length/10;
   }
   const begin=data.length;
-  const lens=o.object==='chimney-track'&&o.material==='light';
-  const [x,y,z]=o.center,[w,d,h]=o.size,mt=lens?-1:o.mirror?20+o.mirror:{wood:2,metal:4,screen:9,fabric:10,light:7,marble:13,cane:15,coir:16,quilt:17,clear:19}[o.material]||0;
+  const emitter=o.object==='chimney-track'?-1:o.object==='dining-ceiling'?-2:7;
+  const [x,y,z]=o.center,[w,d,h]=o.size,mt=o.mirror?20+o.mirror:{wood:2,metal:4,screen:9,fabric:10,light:emitter,marble:13,cane:15,coir:16,quilt:17,clear:19}[o.material]||0;
   if(o.type==='mesh'){
    const col=rgb(o.color),points=o.vertices.map(v=>add(v,[x,y,0]));
    for(const [a,b,c,d] of o.faces){
@@ -7672,6 +7672,10 @@ uniform int lampCount;
 uniform vec4 spotRail; // centre of lenses and half-spacing
 uniform vec2 spotAxis;
 uniform float spotPower,spotWall;
+uniform vec3 pendants[5];
+uniform float diningPower;
+uniform vec4 tableTop; // centre XY, top elevation and rotation
+uniform vec2 tableHalf;
 uniform bool distantView;
 uniform highp int mode;
 uniform sampler2DShadow sun;
@@ -7777,7 +7781,10 @@ void main(){
   color=mix(color,vec3(.89,.91,.91),.27+.09*grid(uv/vec2(1.36,1.82)));
   frag=vec4(color*mix(vec3(.16,.21,.33),vec3(1.),smoothstep(-.10,.18,solar.z)),1.);return;
  }else if(m==10){color*=.99+.02*h21(floor(uv*57.));}
- if(m==-1){frag=vec4(mix(vec3(.22,.21,.20),c,sqrt(spotPower)),1.);return;}
+ if(m==-1 || m==-2){
+  float power=m==-1?spotPower:diningPower;
+  frag=vec4(mix(vec3(.22,.21,.20),c,sqrt(power)),1.);return;
+ }
  if(m==7){frag=vec4(c,1.);return;}
  // At overview scale a single hardware-filtered lookup covers the projected detail.
  float lit=0.;
@@ -7799,6 +7806,27 @@ void main(){
   vec3 delta=lamps[i].xyz-v;
   float power=lamps[i].w*(1.-smoothstep(1.,10.,length(delta)));
   diffuse+=vec3(1.,.79,.53)*power*(.36+.49*max(dot(n,normalize(delta)),0.));
+ }
+ // Five downward pools overlap on the table. Trace each ray through the
+ // movable tabletop so chairs and flooring receive only unblocked light.
+ if(diningPower>0. && v.y<=spotWall+.01 && v.z<8. && distance(v.xy,pendants[0].xy)<8.){
+  float pool=0.;
+  vec2 axis=vec2(cos(tableTop.w),sin(tableTop.w));
+  for(int i=0;i<5;i++){
+   vec3 d=pendants[i]-v;
+   if(d.z<=0.)continue;
+   float r2=dot(d,d);
+   float cone=smoothstep(.58,1.,d.z*inversesqrt(r2));
+   float visibility=1.;
+   if(v.z<tableTop.z-.01 && pendants[i].z>tableTop.z){
+    vec2 hit=v.xy+d.xy*((tableTop.z-v.z)/d.z)-tableTop.xy;
+    vec2 edge=abs(vec2(dot(hit,axis),dot(hit,vec2(-axis.y,axis.x))))-tableHalf;
+    float blur=.025+.045*(tableTop.z-v.z);
+    visibility=smoothstep(-blur,blur,max(edge.x,edge.y));
+   }
+   pool+=visibility*cone*max(0.,dot(n,normalize(d)))*3.85/(9.+r2);
+  }
+  diffuse+=vec3(1.,.77,.49)*diningPower*pool*(1.-.55*day);
  }
  // Two soft cones. Stop at the partition so light cannot reach the bedroom.
  if(spotPower>0. && v.y>spotRail.y && v.y<=spotWall+.01 && abs(v.x-spotRail.x)<7.){
@@ -7883,6 +7911,11 @@ function makeRenderer(canvas){
  function load(walk,furniture){
   let key=String(walk)+furniture+includeIsland+closetOpen+layoutVersion+":"+sceneRevision;if(cache===key)return;
   const {verts,shapes,moving,opaque,details}=geometry(walk,furniture);
+  if(table && furniture){
+   const [x,y,z]=table.center,[w,d,h]=table.size;
+   gl.uniform4f(loc('tableTop'),x,y,z+h/2,rad(table.angle));
+   gl.uniform2f(loc('tableHalf'),w/2,d/2);
+  }else gl.uniform4f(loc('tableTop'),0,0,-1,0);
   selectDetail=detailPlan(opaque,details,verts);
   opaqueCount=opaque;
   parts=moving.map(({name,start,end})=>{
@@ -7901,6 +7934,9 @@ function makeRenderer(canvas){
   shadowVerts=walk?null:geometry(true,furniture,true).verts;
   stamp=-1;cache=key;
  }
+ const table=F.find(o=>o.plan_id==='dining-table');
+ const pendants=F.filter(o=>o.object==='dining-ceiling'&&o.material==='light');
+ if(pendants.length===5)gl.uniform3fv(loc('pendants[0]'),pendants.flatMap(o=>o.center));
  const lenses=F.filter(o=>o.object==='chimney-track'&&o.material==='light');
  const partition=M.walls.find(o=>o.id==='wall_21');
  if(lenses.length===2){
@@ -7913,6 +7949,7 @@ function makeRenderer(canvas){
   const {walk,right,up,forward,origin,scale}=cam;load(walk,furniture);updateSun(cam);
   const lamps=cam.lamps??(solar[2]<.12?[[31,6,8,.65],[25,21,8,.64],[31,34,8,.74],[10,41,8,.7],[18,38,7,.66]]:[]);
   gl.uniform1i(loc('distantView'),!walk&&canvas.clientHeight*scale[1]/2<36?1:0);
+  gl.uniform1f(loc('diningPower'),pendants.length===5?clamp(cam.dining??1,0,1):0);
   gl.uniform1f(loc('spotPower'),lenses.length===2?clamp(cam.chimney??1,0,1):0);
   gl.uniform1i(loc('lampCount'),Math.min(lamps.length,16));
   if(lamps.length)gl.uniform4fv(loc('lamps[0]'),lamps.slice(0,16).flat());
