@@ -3298,7 +3298,7 @@ const M={"surfaces": [{"id": "interior", "label": "Квартира", "polygon":
   {"type":"cylinder","center":[41.05,23.2877,4.59],"size":[0.16,0.16,0.23],"angle":0,"color":"#303c46","group":"dining","material":"metal","object":"reading-lamp"},
   {"type":"cylinder","center":[41.05,23.2877,4.43],"size":[0.62,0.62,0.16],"angle":0,"color":"#303c46","group":"dining","material":"metal","object":"reading-lamp"},
   {"type":"cylinder","center":[41.05,23.2877,4.34],"size":[0.54,0.54,0.025],"angle":0,"color":"#fff2cf","group":"dining","material":"plain","object":"reading-lamp"},
-  {"type":"box","center":[18.5169,46.48,0.022],"size":[2.47,1.4,0.044],"angle":0,"color":"#737675","group":"entry","material":"fabric"},
+  {"type":"box","center":[18.5169,46.53,0.017],"size":[3.04,1.79,0.034],"angle":0,"color":"#574f49","group":"entry","material":"fabric"},
   {"type":"box","center":[16.7715,40.8686,1.901],"size":[0.046,0.046,3.8021],"angle":0,"color":"#fffaf3","group":"entry","material":"metal","object":"baggebo","temporary":true},
   {"type":"box","center":[16.7715,42.7914,1.901],"size":[0.046,0.046,3.8021],"angle":0,"color":"#fffaf3","group":"entry","material":"metal","object":"baggebo","temporary":true},
   {"type":"box","center":[17.5485,40.8686,1.901],"size":[0.046,0.046,3.8021],"angle":0,"color":"#fffaf3","group":"entry","material":"metal","object":"baggebo","temporary":true},
@@ -7701,7 +7701,7 @@ function triangles(p){
 }
 function rgb(c){return c.slice(1).match(/../g).map(v=>parseInt(v,16)/255)}
 let inspectScene=null,sceneRevision=0;
-let includeIsland=true,closetOpen=false;
+let frontOpen=true,includeIsland=true,closetOpen=false;
 const wardrobeOpen={a:false,b:true};
 function wardrobeVisible(o,walk){
  return o.folded===undefined||o.folded===(!walk||wardrobeOpen[o.wardrobe]);
@@ -7904,8 +7904,8 @@ function geometry(walk,furnished,shadowOnly=false){
   }
   box(19.3,50,11.76,8,5,.12,steel);
   box(16.31,47.85,6.29,.21,.23,.45,'#ffe4a8',7);
-  box(18.52,47.71,7.86,2.86,.04,3.18,'#363538',10);
-  box(18.52,47.46,7.91,2.85,.025,3.12,'#83827c',4);
+
+  if(!shadowOnly)glazing.push([[17.12,47.46],[19.916,47.46],7.91,11.04]);
   for(const z of [7.95,10.96])box(18.52,47.39,z,2.86,.09,.08,'#595c59',4);
   for(const x of [17.12,19.916])box(x,47.39,7.96,.075,.09,3.04,'#595c59',4);
   for(const y of [47.81,50.53])box(19.94,y,0,.095,.13,7.52,frame,4);
@@ -7957,40 +7957,82 @@ function geometry(walk,furnished,shadowOnly=false){
   if(o.id==='front_door'){
    const frame='#515a59',top=7.75;
    for(const [x,y] of [o.a,o.b])box(x+(x===o.a[0]?-.075:.075),y,0,.164,.54,walk?11.2:wh,frame);
-   span(o.a,o.tip,.035,.13,walk?top-.12:wh,frame);
+   if(!walk)span(o.a,o.tip,.035,.13,wh,frame);
    // Brick return beside the closet, seen on the left when facing out.
    box(20.60,46.91,0,.93,.69,wh,'#c28f70',3);
    box(20.61,46.55,0,.85,.09,.11,'#875b40',2);
    if(walk){
-    const v=unit(sub(o.tip,o.a)),ang=Math.atan2(v[1],v[0]),normal=[-v[1],v[0]];
-    const steel='#b3aaa0',black='#2a2727';
-    // Door coordinates run from the latch back towards the hinges.
-    function leaf(u,d,z,w,t,h,color,mt=4){
-     const q=add(sub(o.tip,mul(v,u)),mul(normal,d));
-     box(...q,z,w,t,h,color,mt,ang);
+    // Interior photos 1000023213–18. Local u runs from latch to hinge.
+    const tip=frontOpen?o.tip:o.b,axis=sub(tip,o.a),width=len(axis);
+    const v=unit(axis),ang=Math.atan2(v[1],v[0]),face=[v[1],-v[0]];
+    const steel='#b99f83',black='#222328',paint='#394753';
+    function at(u,d){return add(sub(tip,mul(v,u)),mul(face,d))}
+    function leaf(u,d,z,w,t,h,color,mt=4){box(...at(u,d),z,w,t,h,color,mt,ang)}
+    // Extrude a silhouette in the plane of the door. Transform normals too.
+    function profile(points,d,depth,color){
+     const start=data.length;
+     const count=shapes.length;
+     solid(points,d,depth,color,4);
+     shapes.length=count;
+     for(let i=start;i<data.length;i+=10){
+      const [x,y]=at(data[i],data[i+2]),z=data[i+1];
+      const n=add(mul(v,-data[i+3]),mul(face,data[i+5]));
+      data[i]=x;data[i+1]=y;data[i+2]=z;
+      data[i+5]=data[i+4];data[i+3]=n[0];data[i+4]=n[1];
+     }
     }
-    leaf(1.45,.077,.44,2.24,.024,6.84,'#29272a',10);
-    for(let i=0;i<16;i++)leaf(1.45,.091,.55+i*.42,2.21,.008,.015,'#383538',10);
+    function plate(u,z,w,h,r,d,t,color){
+     const points=[];
+     for(let i=0;i<4;i++){
+      const [x,y]=dir((i+.5)*tau/4);
+      for(let k=0;k<=6;k++){
+       const [a,b]=dir((i+k/6)*tau/4);
+       points.push([u+Math.sign(x)*(w/2-r)+r*a,z+Math.sign(y)*(h/2-r)+r*b]);
+      }
+     }
+     profile(points,d,t,color);
+    }
+    const mid=width/2,side=.72,sill=5.25,head=sill+side;
+    leaf(mid,0,.078,width-.018,.13,sill-.078,paint);
+    leaf(mid,0,head,width-.018,.13,top-.02-head,paint);
+    for(const sign of [-1,1]){
+     leaf(mid+sign*(width+side-.018)/4,0,sill,(width-side-.018)/2,.13,side,paint);
+     for(const [gap,depth,t,c] of [[.72,.078,.085,frame],[.69,.10,.039,paint],[.67,.113,.016,black]]){
+      const offset=(gap+t)/2;
+      leaf(mid+sign*offset,0,sill+side/2-gap/2,t,2*depth,gap,c);
+      leaf(mid,0,sill+side/2+sign*offset-t/2,gap+2*t,2*depth,t,c);
+     }
+     for(const x of [-.22,.22])plate(mid+x,sill+side/2+sign*.415,.018,.018,.008,.078,.006,black);
+    }
+    if(!shadowOnly)glazing.push([at(mid-.35,0),at(mid+.35,0),sill,head]);
     for(const z of [.86,3.61,6.56]){
-     cyl(o.a[0]+.08,o.a[1]-.19,z,.078,.078,.38,steel,4);
-     for(const h of [.08,.25])cyl(o.a[0]+.08,o.a[1]-.19,z+h,.083,.083,.016,black,4);
+     cyl(o.a[0]+.025,o.a[1]-.078,z,.067,.067,.38,steel,4);
+     for(const h of [.08,.25])cyl(o.a[0]+.025,o.a[1]-.078,z+h,.07,.07,.016,black,4);
     }
-    for(const z of [2.94,3.89]){
-     leaf(.003,0,z-.104,.017,.099,.208,steel);
-     leaf(-.01,0,z-.051,.026,.07,.102,black);
+    // Wyze Lock Bolt, round thumbturn and horizontal grip.
+    const u=.244;
+    plate(u,4.02,.26,.624,.055,.065,.034,'#17191c');
+    plate(u,4.02,.25,.612,.052,.099,.083,'#303238');
+    plate(u,3.89,.17,.17,.084,.182,.021,'#111215');
+    plate(u,3.89,.155,.155,.077,.203,.009,'#48494d');
+    plate(u,3.89,.138,.031,.015,.212,.033,black);
+    plate(u,3.89,.128,.025,.012,.245,.003,'#646364');
+    plate(u,3.99,.222,.63,.04,-.155,.09,black);
+    for(let i=-1;i<=1;i++)for(let j=0;j<4;j++)leaf(u+i*.06,-.162,3.78+j*.108,.027,.014,.04,steel);
+    for(const sign of [-1,1]){
+     function metal(points,d,t,c=steel){profile(points,sign>0?d:-d-t,t,c)}
+     const disk=(z,r,d,t,c)=>metal(Array.from({length:24},(_,i)=>add([u,z],mul(dir(i*tau/24),r))),d,t,c);
+     disk(2.97,.116,.065,.023,'#947a65');
+     disk(2.97,.109,.088,.012,steel);
+     disk(3.044,.012,.10,.006,black);
+     disk(2.97,.058,.10,.021,'#89735e');
+     disk(2.97,.045,.121,.158,steel);
+     metal([[-.04,0],[-.02,-.034],[.04,-.061],[.10,-.067],[.19,-.063],[.26,-.066],
+            [.35,-.082],[.399,-.091],[.41,-.083],[.38,-.055],[.32,-.03],[.26,-.018],
+            [.2,-.019],[.12,-.03],[.075,-.027],[.052,-.014],[.04,.009]].map(p=>add([u,2.97],p)),.218,.058);
     }
-    leaf(.192,.122,3.69,.258,.118,.641,black);
-    leaf(.192,.191,3.78,.119,.034,.132,'#494545');
-    leaf(.192,.224,3.77,.032,.045,.163,'#19191b');
-    leaf(.19,-.106,3.68,.222,.09,.63,'#242528');
-    for(let i=0;i<3;i++)for(let j=0;j<4;j++)leaf(.13+i*.06,-.155,3.78+j*.108,.027,.012,.04,steel);
-    for(const side of [-1,1]){
-     leaf(.19,side*.112,2.858,.183,.054,.184,steel);
-     leaf(.19,side*.196,2.916,.068,.154,.068,steel);
-     leaf(.39,side*.27,2.92,.46,.065,.057,steel);
-     leaf(.60,side*.24,2.92,.052,.099,.057,steel);
-    }
-    leaf(.11,0,7.665,.17,.13,.039,pearl);
+    leaf(.115,.082,7.69,.19,.034,.036,pearl);
+    box(o.b[0]-.115,o.b[1]-.195,7.75,.19,.036,.087,pearl);
     box(20.67,46.50,3.54,.596,.09,.405,pearl);
     for(let i=-1;i<=1;i++){
      box(20.67+i*.175,46.443,3.623,.126,.031,.244,'#bab7ab');
@@ -8000,6 +8042,10 @@ function geometry(walk,furnished,shadowOnly=false){
     box(20.67,46.41,3.99,.49,.19,.116,'#a5c8ac',10);
     for(let i=0;i<9;i++)box(20.41+i*.065,46.285,3.981,.009,.009,.083,steel,4);
     box(20.67,46.285,4.057,.55,.014,.012,steel,4);
+    // Wall keypad on the end panel beside the light switches.
+    box(21.04,46.035,4.29,.075,.256,.415,pearl);
+    for(let row=0;row<5;row++)for(let col=-1;col<=1;col++)
+     box(20.996,46.035+col*.071,4.33+row*.074,.017,.048,.05,'#ccc9bd');
     box(16.778,47.21,0,.228,.081,3.42,'#ad8066',3);
     span(o.a,o.b,top,.36,.16,frame);
     span(o.a,o.b,11.2,.39,ceiling-11.2,pearl);
@@ -8336,7 +8382,7 @@ function geometry(walk,furnished,shadowOnly=false){
   }
  }
  opaque??=data.length/10;
- for(const [a,b,z] of glazing)span(a,b,z,.012,11.2-z,'#b5d4e5',18);
+ for(const [a,b,z,end=11.2] of glazing)span(a,b,z,.012,end-z,'#b5d4e5',18);
  const verts=new Float32Array(data);
  if(!shadowOnly)inspectScene?.(verts,ranges);
  return {verts,shapes,moving,opaque,details};
@@ -8616,7 +8662,7 @@ function makeRenderer(canvas){
  let overviewVerts,selectDetail,indexCount;
  
  function load(walk,furniture){
-  let key=String(walk)+furniture+includeIsland+closetOpen+layoutVersion+wardrobeOpen.a+wardrobeOpen.b+":"+sceneRevision;if(cache===key)return;
+  let key=String(walk)+furniture+includeIsland+closetOpen+layoutVersion+frontOpen+wardrobeOpen.a+wardrobeOpen.b+":"+sceneRevision;if(cache===key)return;
   const {verts,shapes,moving,opaque,details}=geometry(walk,furniture);
   if(table && furniture){
    const [x,y,z]=table.center,[w,d,h]=table.size;
