@@ -8311,10 +8311,13 @@ function geometry(walk,furnished,shadowOnly=false){
    continue;
   }
   const brick=['wall_01','wall_06','wall_07','wall_08','wall_05','wall_13'].includes(w.id);
+  const paintedPier=w.id==='wall_09'||w.id==='wall_10';
+  const wallColor=paintedPier?'#ebe8e0':brick?'#ae7861':pearl;
+  const wallMaterial=brick||paintedPier?3:0;
   const wallTop=Math.min(w.height??wh,wh);
-  if(w.polygon)solid(w.polygon,0,wallTop,brick?'#ae7861':pearl,brick?3:0,walk?null:'#414d4d');
-  else span(w.a,w.b,0,w.thickness,wallTop,brick?'#ae7861':pearl,brick?3:0,w.thickness*.83,walk?null:'#414d4d');
-  if(walk)span(w.a,w.b,0,w.thickness+.05,.31,brick?'#7f5a45':'#e2d9cb');
+  if(w.polygon)solid(w.polygon,0,wallTop,wallColor,wallMaterial,walk?null:'#414d4d');
+  else span(w.a,w.b,0,w.thickness,wallTop,wallColor,wallMaterial,w.thickness*.83,walk?null:'#414d4d');
+  if(walk&&!paintedPier)span(w.a,w.b,0,w.thickness+.05,.31,brick?'#7f5a45':'#e2d9cb');
  }
  // Painted brick on the bedroom side of the shared facade.
  const bedroomWindow=M.openings.find(o=>o.id==='primary_window');
@@ -8446,7 +8449,11 @@ function geometry(walk,furnished,shadowOnly=false){
     box(x-.16,y,6.02,.06,v[1]-.13,.05,'#b69f82');
     box(x-.16,o.b[1]-.12,3.5,.022,.022,4.56,'#e4d3bb');
    }
-   if(out&&!bedroom)span(o.a,o.b,8.17,.16,.14,black);
+   if(bedroom){
+    // Both bedroom windows have a horizontal rail about halfway up the glass.
+    span(o.a,o.b,(base+lintel)/2-.075,.18,.15,black);
+    span(o.a,o.b,base-.14,.51,.14,'#f3eee3',3);
+   }else if(out)span(o.a,o.b,8.17,.16,.14,black);
   }
   if(o.clear_width){
    // The measured endpoints are the inside faces of the jambs.
