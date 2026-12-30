@@ -8725,7 +8725,8 @@ function geometry(walk,furnished,shadowOnly=false){
    box(x,y,street,7+i%9,9+i%8,h+14,['#94aab9','#a2b3bf','#cbcbc0','#b3bdc0'][i%4],8);
   }
  }
- let opaque;
+ let opaque,boneRange;
+ const mirrorBoxes=[];
  // Clear plastic shares the final translucent pass with the windows.
  for(const o of [...F.filter(o=>o.material!=='clear'),...F.filter(o=>o.material==='clear')]){
   if(o.wardrobe){
@@ -8748,6 +8749,7 @@ function geometry(walk,furnished,shadowOnly=false){
    opaque??=data.length/10;
   }
   const begin=data.length;
+  if(o.bone)boneRange??={start:begin,end:begin};
   const emitter=o.object==='chimney-track'?-1:o.object==='dining-ceiling'?-2:7;
   const [x,y,z]=o.center,[w,d,h]=o.size,mt=o.mirror?20+o.mirror:{wood:2,metal:4,screen:9,fabric:10,light:emitter,marble:13,cane:15,coir:16,quilt:17,herringbone:-3,clear:19}[o.material]||0;
   if(o.type==='mesh'){
@@ -8792,6 +8794,14 @@ function geometry(walk,furnished,shadowOnly=false){
   }
   if(inspectScene&&!shadowOnly)ranges.push([o.asset,begin,data.length]);
   detail(o,begin);
+  if(o.bone)boneRange.end=data.length;
+  if(o.mirror){
+   const box=mirrorBoxes[o.mirror]??={lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity]};
+   for(let i=begin;i<data.length;i+=10)for(let j=0;j<3;j++){
+    box.lo[j]=Math.min(box.lo[j],data[i+j]);
+    box.hi[j]=Math.max(box.hi[j],data[i+j]);
+   }
+  }
   if(o.motion){
    shapes.length=shapeStart;
    moving.push({name:o.motion,start,end:data.length});
@@ -8801,7 +8811,7 @@ function geometry(walk,furnished,shadowOnly=false){
  for(const [a,b,z,end=11.2] of glazing)span(a,b,z,.012,end-z,'#b5d4e5',18);
  const verts=new Float32Array(data);
  if(!shadowOnly)inspectScene?.(verts,ranges);
- return {verts,shapes,moving,opaque,details};
+ return {verts,shapes,moving,opaque,details,boneRange,mirrorBoxes};
 }
 const vertexSource=`#version 300 es
 precision highp float;
@@ -9075,11 +9085,15 @@ function makeRenderer(canvas){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(pg);xyz('solar',solar);
  }
  const elements=gl.createBuffer();
- let overviewVerts,selectDetail,indexCount;
+ let overviewVerts,selectDetail,indexCount,bones,uploadedBones=-1,mirrorBounds,lastRobot;
  
  function load(walk,furniture){
-  let key=String(walk)+furniture+includeIsland+closetOpen+layoutVersion+frontOpen+wardrobeOpen.a+wardrobeOpen.b+":"+sceneRevision;if(cache===key)return;
-  const {verts,shapes,moving,opaque,details}=geometry(walk,furniture);
+  let key=String(walk)+furniture+includeIsland+closetOpen+frontOpen+wardrobeOpen.a+wardrobeOpen.b+":"+sceneRevision;if(cache===key)return;
+  const {verts,shapes,moving,opaque,details,boneRange,mirrorBoxes}=geometry(walk,furniture);
+  mirrorBounds=mirrorBoxes;
+  lastRobot=null;
+  bones=boneRange&&makeBoneBatch(verts,boneRange);
+  uploadedBones=-1;
   if(table && furniture){
    const [x,y,z]=table.center,[w,d,h]=table.size;
    gl.uniform4f(loc('tableTop'),x,y,z+h/2,rad(table.angle));
@@ -9087,10 +9101,26 @@ function makeRenderer(canvas){
   }else gl.uniform4f(loc('tableTop'),0,0,-1,0);
   selectDetail=detailPlan(opaque,details,verts);
   opaqueCount=opaque;
-  parts=moving.map(({name,start,end})=>{
-   const src=verts.slice(start,end);
-   return {name,start,src,dst:src.slice()};
-  });
+  // Batch adjacent parts into one upload, retaining separate lidar motion.
+  parts=[];
+  for(const {name,start,end} of moving){
+   let batch=parts.at(-1);
+   if(!batch||batch.end!==start){
+    batch={start,end,segments:[]};
+    parts.push(batch);
+   }
+   batch.end=end;
+   const last=batch.segments.at(-1);
+   if(last?.name===name)last.end=end;
+   else batch.segments.push({name,start,end});
+  }
+  for(const batch of parts){
+   batch.data=verts.slice(batch.start,batch.end);
+   for(const segment of batch.segments){
+    segment.src=verts.slice(segment.start,segment.end);
+    segment.dst=batch.data.subarray(segment.start-batch.start,segment.end-batch.start);
+   }
+  }
   count=verts.length/10;gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW);
   let surface=document.createElement('canvas');surface.width=surface.height=1024;
   let ctx=surface.getContext('2d'),k=1024/72;
@@ -9115,25 +9145,34 @@ function makeRenderer(canvas){
   gl.uniform1f(loc('spotWall'),partition.a[1]-partition.thickness/2);
  }
  function render(cam,furniture){
-  const {walk,right,up,forward,origin,scale}=cam;load(walk,furniture);updateSun(cam);
+  const {walk,right,up,forward,origin,scale}=cam;load(walk,furniture);
+  if(bones&&uploadedBones!==boneRevision){
+   gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+   gl.bufferSubData(gl.ARRAY_BUFFER,bones.offset,bones.position(boneTargets));
+   uploadedBones=boneRevision;
+   stamp=-1;
+  }
+  // Both the chassis and the lidar depend only on the robot pose.
+  const robot=cam.robot;
+  if(robot&&(!lastRobot||lastRobot.x!==robot.pos[0]||lastRobot.y!==robot.pos[1]||lastRobot.angle!==robot.angle)){
+   gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+   for(const {segments,start,data} of parts){
+    for(const {name,src,dst} of segments)cam.motion[name]?.(src,dst);
+    gl.bufferSubData(gl.ARRAY_BUFFER,start*Float32Array.BYTES_PER_ELEMENT,data);
+   }
+   lastRobot={x:robot.pos[0],y:robot.pos[1],angle:robot.angle};
+  }
+  updateSun(cam);
   const lamps=cam.lamps??(solar[2]<.12?[[31,6,8,.65],[25,21,8,.64],[31,34,8,.74],[10,41,8,.7],[18,38,7,.66]]:[]);
   gl.uniform1i(loc('distantView'),!walk&&canvas.clientHeight*scale[1]/2<36?1:0);
   gl.uniform1f(loc('diningPower'),pendants.length===5?clamp(cam.dining??1,0,1):0);
   gl.uniform1f(loc('spotPower'),lenses.length===2?clamp(cam.chimney??1,0,1):0);
   gl.uniform1i(loc('lampCount'),Math.min(lamps.length,16));
   if(lamps.length)gl.uniform4fv(loc('lamps[0]'),lamps.slice(0,16).flat());
-  // Update small moving props before drawing both mirrors and the main view.
-  for(const {name,start,src,dst} of parts){
-   const transform=cam.motion?.[name];
-   if(!transform)continue;
-   transform(src,dst);
-   gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-   gl.bufferSubData(gl.ARRAY_BUFFER,start*Float32Array.BYTES_PER_ELEMENT,dst);
-  }
   const dpr=Math.min(window.devicePixelRatio||1,2,1950/Math.max(canvas.clientWidth,canvas.clientHeight));
   const w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
   if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h}
-  if(reflect)reflect(cam,opaqueCount,w,h,solar);
+  if(reflect)reflect(cam,opaqueCount,w,h,solar,mirrorBounds);
   gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   xyz('origin',origin);xyz('side',right);xyz('up',up);xyz('forward',forward);
   gl.uniform2fv(loc('scale'),scale);gl.uniform1i(loc('mode'),walk?1:0);
@@ -9395,21 +9434,37 @@ function move(p,step,z=0){
  }
  return p;
 }
-let layoutVersion=0;
+let boneRevision=0,boneTargets=[];
 function placeBones(targets){
- layoutVersion++;
- F.splice(furnitureCount);
- for(const [x,y] of targets){
-  const part=(type,u,v,w,d,h,color,z)=>F.push({type,center:[...add([x,y],rot([u,v],-.38)),z],
+ boneTargets=targets;
+ boneRevision++;
+ sniff(targets);
+}
+// Reserve identical opaque slots once. Clear unused slots with degenerate triangles.
+function makeBoneBatch(verts,{start,end}){
+ const size=(end-start)/boneCount;
+ const model=verts.slice(start,start+size),data=new Float32Array(end-start);
+ return {offset:start*Float32Array.BYTES_PER_ELEMENT,position(targets){
+  data.fill(0,targets.length*size);
+  targets.forEach(([x,y],i)=>{
+   const base=i*size;
+   data.set(model,base);
+   for(let j=base;j<base+size;j+=10){data[j]+=x;data[j+1]+=y}
+  });
+  return data;
+ }};
+}
+function reserveBones(){
+ for(let i=0;i<boneCount;i++){
+  const part=(type,u,v,w,d,h,color,z)=>F.push({type,bone:true,center:[...rot([u,v],-.38),z],
    size:[w,d,h],color,angle:-.38*180/Math.PI,material:'light'});
   for(const [z,color] of [[.185,'#d77a24'],[.24,'#ffcf55']]){
    part('box',0,0,.64,.2,.09,color,z);
    for(const s of [-1,1])for(const j of [-1,1])part('cylinder',s*.32,j*.11,.285,.285,.09,color,z);
   }
  }
- sniff(targets);
 }
-const furnitureCount=F.length;
+reserveBones();
 
 // Rocky uses the floor grid, but never the scent field or jumping surfaces.
 const rocky=(()=>{
@@ -9843,6 +9898,25 @@ function closeDog(gl){
   part(vao,count,poses[stance]);
  };
 }
+// Keep the full projection and texel density. Only shade texels the glass
+// can sample, including the 5x5 filter, linear interpolation and MSAA edges.
+function mirrorRect(cam,box,w,h,W,H){
+ if(!box)return [0,0,w,h];
+ let left=w,right=0,bottom=h,top=0;
+ const {lo,hi}=box;
+ for(let i=0;i<8;i++){
+  const v=sub([i&1?hi[0]:lo[0],i&2?hi[1]:lo[1],i&4?hi[2]:lo[2]],cam.origin);
+  const d=dot(v,cam.forward);
+  if(d<=.05)return [0,0,w,h];
+  const x=(1+dot(v,cam.right)*cam.scale[0]/d)*w/2;
+  const y=(1+dot(v,cam.up)*cam.scale[1]/d)*h/2;
+  left=Math.min(left,x);right=Math.max(right,x);
+  bottom=Math.min(bottom,y);top=Math.max(top,y);
+ }
+ const dx=2+Math.ceil(w*(1/W+.0038*H/W)),dy=2+Math.ceil(h*(1/H+.0038));
+ const x=Math.max(0,Math.floor(left)-dx),y=Math.max(0,Math.floor(bottom)-dy);
+ return [x,y,Math.min(w,Math.ceil(right)+dx)-x,Math.min(h,Math.ceil(top)+dy)-y];
+}
 function mirrorPass(gl,pg,loc,xyz,buf){
  const w=672,h=432,target=gl.createFramebuffer(),texture=gl.createTexture(),depth=gl.createRenderbuffer();
  gl.activeTexture(gl.TEXTURE2);
@@ -9856,7 +9930,7 @@ function mirrorPass(gl,pg,loc,xyz,buf){
  gl.bindFramebuffer(gl.FRAMEBUFFER,target);
  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- const dog=dogVAO(gl);
+ const distantDog=dogVAO(gl),closeBody=dogVAO(gl);
  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
  // One shared close-up target, allocated on demand rather than per mirror.
  const close=gl.createTexture(),closeDepth=gl.createRenderbuffer();
@@ -9865,7 +9939,7 @@ function mirrorPass(gl,pg,loc,xyz,buf){
  for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
  for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
  let cw=0,ch=0,near=0,drawDog;
- return (cam,count,W,H,solar)=>{
+ return (cam,count,W,H,solar,boxes)=>{
   let mask=0;
   const views=planes.map(plane=>reflectedView(cam,plane));
   near=closestMirror(cam,views,near);
@@ -9890,15 +9964,25 @@ function mirrorPass(gl,pg,loc,xyz,buf){
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D_ARRAY,null);
   gl.uniform2fv(loc('scale'),cam.scale);gl.uniform1i(loc('mode'),3);
   gl.bindFramebuffer(gl.FRAMEBUFFER,target);
-  // Draw all distant reflections with one upload, then the close one.
+  // Keep both meshes resident while only the camera or Rocky moves.
+  gl.enable(gl.SCISSOR_TEST);
+  const poseKey=[pose,eye,bob,phase,vz!==0].join('/');
   for(const detailed of [false,true]){
-   let vertices;
+   const dog=detailed?closeBody:distantDog;
+   const key=detailed?poseKey:[poseKey,...frame.base,frame.cs,frame.sn,z].join('/');
+   let ready=false;
    views.forEach((view,id)=>{
     if(!view||detailed!==(id===near))return;
-    if(!vertices){
-     vertices=detailed?dogVertices(false,pose,'body'):reflectedVertices(frame);
-     dog.count=vertices.length/10;
-     gl.bindBuffer(gl.ARRAY_BUFFER,dog.buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.DYNAMIC_DRAW);
+    const rect=mirrorRect(cam,boxes[id],detailed?cw:w,detailed?ch:h,W,H);
+    gl.scissor(...rect);
+    if(!ready){
+     ready=true;
+     if(dog.key!==key){
+      const vertices=detailed?dogVertices(false,pose,'body'):reflectedVertices(frame);
+      dog.count=vertices.length/10;
+      gl.bindBuffer(gl.ARRAY_BUFFER,dog.buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.DYNAMIC_DRAW);
+      dog.key=key;
+     }
      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,detailed?closeDepth:depth);
      gl.viewport(0,0,detailed?cw:w,detailed?ch:h);
     }
@@ -9914,6 +9998,7 @@ function mirrorPass(gl,pg,loc,xyz,buf){
     gl.bindVertexArray(null);
    });
   }
+  gl.disable(gl.SCISSOR_TEST);
   gl.bindBuffer(gl.ARRAY_BUFFER,buf);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D_ARRAY,texture);
   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,close);
@@ -10377,7 +10462,7 @@ function draw(){
  const a=yaw,b=clamp(pitch+lift,-1.2,1.45),ratio=canvas.clientWidth/canvas.clientHeight,f=Math.min(1.27,1.12*ratio);
  const right=[...dir(a),0],forward=[Math.sin(a)*Math.cos(b),-Math.cos(a)*Math.cos(b),Math.sin(b)];
  const up=[-Math.sin(a)*Math.sin(b),Math.cos(a)*Math.sin(b),Math.cos(b)];
- render({walk:true,motion:{rocky:rocky.transform,rockyLidar:rocky.transformLidar},right,forward,up,origin:[...p,z+eye+bob],scale:[f/ratio,f]},true);
+ render({walk:true,robot:rocky,motion:{rocky:rocky.transform,rockyLidar:rocky.transformLidar},right,forward,up,origin:[...p,z+eye+bob],scale:[f/ratio,f]},true);
  $('room').textContent=roomAt(p);
  $('muzzle').style.transform='translate(-50%,'+(bob*85+Math.max(0,b)*30)+'px)';
  const raised=clamp((eye-poses[1])/(poses[3]-poses[1]),0,1);
